@@ -16,7 +16,7 @@ import { Input } from '../components/ui/input'
 const STATUS_COLORS = {
   planned: 'text-gray-600 border-gray-200',
   active: 'text-brand-700 border-brand-200',
-  completed: 'text-emerald-700 border-emerald-200',
+  completed: 'text-slate-700 border-slate-200',
   archived: 'text-slate-600 border-slate-200',
 }
 
@@ -168,7 +168,7 @@ export default function Cohorts() {
       </div>
 
       {error && <p role="alert" className="mb-4 rounded-md bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 p-3 text-sm text-red-700 dark:text-red-400">{error}</p>}
-      {message && <p role="status" className="mb-4 rounded-md bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/50 p-3 text-sm text-emerald-700 dark:text-emerald-400">{message}</p>}
+      {message && <p role="status" className="mb-4 rounded-md bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-900/50 p-3 text-sm text-slate-700 dark:text-slate-400">{message}</p>}
 
       {editingId === 'new' && (
         <Card>
@@ -394,7 +394,7 @@ export default function Cohorts() {
                             <Badge className="text-brand-700 border-brand-200 text-[10px]">Finsoft</Badge>
                           )}
                           {cohort.track_finops && (
-                            <Badge className="text-emerald-700 border-emerald-200 text-[10px]">Finops</Badge>
+                            <Badge className="text-slate-700 border-slate-200 text-[10px]">Finops</Badge>
                           )}
                         </div>
                       </td>

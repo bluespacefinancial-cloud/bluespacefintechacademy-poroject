@@ -45,5 +45,9 @@ coverage/
 .temp/
 
 # Local Supabase dev state (do not commit)
-supabase/
+supabase/*
+!supabase/functions/
+supabase/functions/*
+!supabase/functions/auth-handler/
 
+!supabase/functions/email-service/

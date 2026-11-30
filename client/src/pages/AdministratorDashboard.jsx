@@ -9,15 +9,8 @@ import { api } from '../lib/backend'
 import WelcomeGuide from '../components/WelcomeGuide'
 import DashboardHeader from '../components/dashboard/DashboardHeader'
 import MetricCard from '../components/dashboard/MetricCard'
-import {
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  BarChart as RechartsBarChart, Bar,
-  PieChart as RechartsPieChart, Pie, Cell,
-} from 'recharts'
-
-const COLORS = ['#0000FF', '#C5A059', '#16233B', '#2B3A5F', '#B98A3F', '#9CA3AF']
-
-const emptyData = { activeCohorts: 0, activeFellows: 0, pendingApplications: 0, partnerReviews: 0, cohorts: [], applications: [], courses: [], completionTrend: [], cohortEnrollment: [], lessonTypes: [] }
+import WorkQueue from '../components/dashboard/WorkQueue'
+const emptyData = { activeCohorts: 0, activeFellows: 0, pendingApplications: 0, partnerReviews: 0, cohorts: [], applications: [], courses: [], cohortEnrollment: [], lessonTypes: [] }
 
 export default function AdministratorDashboard({ user }) {
   const [data, setData] = useState(emptyData)
@@ -29,44 +22,19 @@ export default function AdministratorDashboard({ user }) {
     let cancelled = false
     const load = async () => {
       try {
-        const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()
-        const [cohortCount, fellowCount, applicationCount, courseCount, cohorts, applications, courses, progressRows, enrolmentRows, lessonRows] = await Promise.all([
+        const [cohortCount, fellowCount, applicationCount, courseCount, cohorts, applications, courses, enrolmentRows, lessonRows] = await Promise.all([
           api.from('cohorts').select('id', { count: 'exact', head: true }).eq('status', 'active'),
           api.from('enrolments').select('id', { count: 'exact', head: true }).in('status', ['enrolled', 'active']),
           api.from('academy_applications').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
           api.from('partner_courses').select('id', { count: 'exact', head: true }).in('status', ['submitted', 'under_review']),
           api.from('cohorts').select('id, name, status, start_date, capacity').in('status', ['active', 'planned']).order('start_date').limit(5),
-          api.from('academy_applications').select('id, name, email, requested_role, track, created_at').eq('status', 'pending').order('created_at', { ascending: false }).limit(5),
+          api.from('academy_applications').select('id, name, email, requested_role, track, created_at').eq('status', 'pending').order('created_at', { ascending: true }).limit(5),
           api.from('partner_courses').select('id, title, status, submitted_at').in('status', ['submitted', 'under_review']).order('submitted_at', { ascending: true }).limit(5),
-          api.from('lesson_progress').select('user_id, lesson_id, is_completed, updated_at').gte('updated_at', thirtyDaysAgo).order('updated_at', { ascending: false }).limit(1000),
-          api.from('enrolments').select('cohort_id, status').in('status', ['enrolled', 'active']),
+          api.from('enrolments').select('cohort_id, status, cohorts(name)').in('status', ['enrolled', 'active']),
           api.from('lessons').select('type'),
         ])
-        const failure = [cohortCount, fellowCount, applicationCount, courseCount, cohorts, applications, courses, progressRows, enrolmentRows, lessonRows].find((item) => item.error)
+        const failure = [cohortCount, fellowCount, applicationCount, courseCount, cohorts, applications, courses, enrolmentRows, lessonRows].find((item) => item.error)
         if (failure?.error) throw failure.error
-
-        // Completion trend: group completed lessons by date over last 30 days
-        const progressData = progressRows.data || []
-        const byDate = new Map()
-        const today = new Date()
-        today.setHours(0, 0, 0, 0)
-        for (let i = 29; i >= 0; i--) {
-          const d = new Date(today)
-          d.setDate(today.getDate() - i)
-          const key = d.toISOString().slice(0, 10)
-          byDate.set(key, { date: key, completions: 0, total: 0 })
-        }
-        for (const row of progressData) {
-          const key = row.updated_at ? row.updated_at.slice(0, 10) : null
-          if (!key || !byDate.has(key)) continue
-          const entry = byDate.get(key)
-          entry.total += 1
-          if (row.is_completed) entry.completions += 1
-        }
-        const completionTrend = Array.from(byDate.values()).map((entry) => ({
-          date: entry.date,
-          rate: entry.total === 0 ? 0 : Math.round((entry.completions / entry.total) * 100),
-        }))
 
         // Cohort enrollment: count active fellows per cohort
         const enrolmentData = enrolmentRows.data || []
@@ -74,6 +42,7 @@ export default function AdministratorDashboard({ user }) {
         const cohortCounts = new Map()
         for (const row of enrolmentData) {
           const cid = row.cohort_id
+          if (row.cohorts?.name) cohortMap.set(cid, row.cohorts.name)
           cohortCounts.set(cid, (cohortCounts.get(cid) || 0) + 1)
         }
         const cohortEnrollment = Array.from(cohortCounts.entries()).map(([cid, count]) => ({
@@ -100,7 +69,6 @@ export default function AdministratorDashboard({ user }) {
           cohorts: cohorts.data || [],
           applications: applications.data || [],
           courses: courses.data || [],
-          completionTrend,
           cohortEnrollment,
           lessonTypes,
         })
@@ -159,6 +127,11 @@ export default function AdministratorDashboard({ user }) {
         }
       />
 
+      <WorkQueue description="Move applicants into cohorts, prepare delivery, then review outcomes." items={[
+        { to: '/applications', label: '1. Review admissions', detail: 'Approve or reject applications. Student approval includes cohort and track assignment.', count: data.pendingApplications },
+        { to: '/instructor-assignments', label: '2. Prepare delivery', detail: 'Assign instructors, check cohort coverage and publish curriculum.' },
+        { to: '/panel-review', label: '3. Review completion', detail: 'Review capstones and issue certificates after approval.' },
+      ]} />
       {/* Metrics Row */}
       <div data-tour="admin-metrics" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <MetricCard
@@ -226,7 +199,7 @@ export default function AdministratorDashboard({ user }) {
                       </p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-600 text-white capitalize">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-600 text-white capitalize">
                         {item.requested_role}
                       </span>
                       <Button asChild size="sm" variant="outline" className="h-7 px-2.5 text-xs border-border">
@@ -326,64 +299,7 @@ export default function AdministratorDashboard({ user }) {
         </CardContent>
       </Card>
 
-      {/* Analytics */}
-      <Card data-tour="admin-analytics" className="border border-border shadow-sm rounded-xl bg-card overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-muted/30">
-          <div>
-            <h3 className="text-base font-bold text-foreground leading-tight">Academy analytics</h3>
-            <p className="mt-0.5 text-xs text-muted-foreground">Completion trends, cohort enrollment, and lesson mix over the last 30 days</p>
-          </div>
-        </div>
-        <CardContent className="p-5">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="h-[300px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={data.completionTrend}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                  <XAxis dataKey="date" tick={{ fontSize: 10, fill: 'currentColor' }} interval={5} />
-                  <YAxis domain={[0, 100]} label={{ value: 'Completion rate (%)', position: 'insideLeft', angle: -90, fill: 'currentColor' }} tickFormatter={(v) => `${v}%`} tick={{ fill: 'currentColor' }} />
-                  <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', color: 'hsl(var(--foreground))' }} />
-                  <Line type="monotone" dataKey="rate" stroke="#0000FF" strokeWidth={2} dot={false} />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="h-[300px]">
-              <RechartsBarChart data={data.cohortEnrollment.slice(0, 8)}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                <XAxis dataKey="cohort" tick={{ fontSize: 10, fill: 'currentColor' }} />
-                <YAxis label={{ value: 'Fellows', position: 'insideLeft', angle: -90, fill: 'currentColor' }} tick={{ fill: 'currentColor' }} />
-                <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', color: 'hsl(var(--foreground))' }} />
-                <Bar dataKey="fellows" fill="#C5A059" radius={[4, 4, 0, 0]} />
-              </RechartsBarChart>
-            </div>
-            <div className="h-[300px] flex items-center justify-center">
-              <RechartsPieChart width={300} height={300}>
-                <Pie
-                  data={data.lessonTypes}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={90}
-                  innerRadius={60}
-                  fill="#888"
-                  label
-                >
-                  {data.lessonTypes.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', color: 'hsl(var(--foreground))' }} />
-              </RechartsPieChart>
-            </div>
-          </div>
-          {data.completionTrend.length === 0 && data.cohortEnrollment.length === 0 && data.lessonTypes.length === 0 && (
-            <div className="py-12 text-center text-muted-foreground text-sm">
-              No activity data available yet.
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <Card data-tour="admin-analytics" className="border-border shadow-none"><CardContent className="p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-base font-semibold text-foreground">Delivery overview</h2><p className="mt-1 text-sm text-muted-foreground">Current active enrolments by cohort and lesson formats in the curriculum.</p></div><Button asChild variant="outline" size="sm"><Link to="/reports">Open reports</Link></Button></div><div className="mt-5 grid gap-6 md:grid-cols-2"><div><h3 className="mb-3 text-sm font-semibold text-foreground">Cohort enrolments</h3>{data.cohortEnrollment.length ? <ul className="divide-y divide-border">{data.cohortEnrollment.map((row) => <li key={row.cohort} className="flex items-center justify-between gap-3 py-3 text-sm"><span className="text-muted-foreground">{row.cohort}</span><span className="font-semibold tabular-nums text-foreground">{row.fellows}</span></li>)}</ul> : <p className="text-sm text-muted-foreground">No active enrolments yet.</p>}</div><div><h3 className="mb-3 text-sm font-semibold text-foreground">Lesson formats</h3>{data.lessonTypes.length ? <ul className="divide-y divide-border">{data.lessonTypes.map((row) => <li key={row.name} className="flex items-center justify-between gap-3 py-3 text-sm"><span className="capitalize text-muted-foreground">{row.name}</span><span className="font-semibold tabular-nums text-foreground">{row.value}</span></li>)}</ul> : <p className="text-sm text-muted-foreground">No learning content yet.</p>}</div></div></CardContent></Card>
 
       <WelcomeGuide
         role="Administrator"

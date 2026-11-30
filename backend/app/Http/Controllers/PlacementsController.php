@@ -3,12 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Placement;
-use App\Models\Certification;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Legacy placement controller, retained for reference but not routed.
+ */
 class PlacementsController extends Controller
 {
     public function index(Request $request)
@@ -55,10 +56,13 @@ class PlacementsController extends Controller
             return response()->json(['errors' => $validator->errors()], 422);
         }
 
-        $placement = Placement::create([
-            'user_id' => $request->user()->id,
-            ...$request->all(),
-        ]);
+        $placement = Placement::create(array_merge(
+            $request->only([
+                'certification_id', 'company', 'role',
+                'location', 'starts_at', 'ends_at', 'status',
+            ]),
+            ['user_id' => $request->user()->id],
+        ));
 
         return response()->json(['message' => 'Placement created', 'placement' => $placement], 201);
     }

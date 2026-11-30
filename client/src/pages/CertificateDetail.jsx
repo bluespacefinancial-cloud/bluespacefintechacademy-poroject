@@ -104,16 +104,16 @@ export default function CertificateDetail() {
           <div className="space-y-6">
             <ProfessionalCertificate
               fellowName={user?.name || 'BlueSPACE Fellow'}
-              studentId={user?.student_id || 'BS-2026-0042'}
+              studentId={user?.student_id || user?.id || 'Not recorded'}
               track={cert.track}
-              cohortName={cert.cohorts?.name || 'Cohort 1 - December 2026'}
+              cohortName={cert.cohorts?.name || 'Not recorded'}
               certificateNumber={
                 cert.certificate_number || `BSA-2026-${String(cert.id).padStart(6, '0')}`
               }
               verificationToken={
                 cert.verification_token ||
                 cert.certificate_url?.split('/').pop() ||
-                'a0000000-0000-0000-0000-000000000001'
+                ''
               }
               issuedAt={cert.issued_at || cert.created_at}
               finalGrade={cert.final_grade}

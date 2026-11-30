@@ -13,7 +13,7 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
 
-    --primary: 240 100% 50%;
+    --primary: 215 25% 27%;
     --primary-foreground: 210 40% 98%;
 
     --secondary: 210 40% 96.1%;
@@ -30,39 +30,39 @@
 
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 240 100% 50%;
+    --ring: 215 20% 55%;
 
     --radius: 0.625rem;
 
     /* BlueSPACE design tokens (see docs/DESIGN_SYSTEM.md) */
-    --bs-brand: #0000ff;
-    --bs-brand-50: #f0f0ff;
-    --bs-brand-100: #e0e0ff;
-    --bs-brand-200: #c2c2ff;
-    --bs-brand-300: #9999ff;
-    --bs-brand-400: #6666ff;
-    --bs-brand-500: #0000ff;
-    --bs-brand-600: #0000ff;
-    --bs-brand-700: #0000cc;
-    --bs-brand-800: #000099;
-    --bs-brand-900: #000066;
+    --bs-brand: #334155;
+    --bs-brand-50: #f8fafc;
+    --bs-brand-100: #f1f5f9;
+    --bs-brand-200: #e2e8f0;
+    --bs-brand-300: #cbd5e1;
+    --bs-brand-400: #94a3b8;
+    --bs-brand-500: #334155;
+    --bs-brand-600: #334155;
+    --bs-brand-700: #1e293b;
+    --bs-brand-800: #0f172a;
+    --bs-brand-900: #020617;
 
-    --bs-deep: #0000ff;
-    --bs-deep-50: #f0f0ff;
-    --bs-deep-100: #e0e0ff;
-    --bs-deep-200: #c2c2ff;
-    --bs-deep-300: #9999ff;
-    --bs-deep-400: #6666ff;
-    --bs-deep-500: #0000ff;
-    --bs-deep-600: #0000ff;
-    --bs-deep-700: #0000cc;
-    --bs-deep-800: #000099;
-    --bs-deep-900: #000066;
+    --bs-deep: #334155;
+    --bs-deep-50: #f8fafc;
+    --bs-deep-100: #f1f5f9;
+    --bs-deep-200: #e2e8f0;
+    --bs-deep-300: #cbd5e1;
+    --bs-deep-400: #94a3b8;
+    --bs-deep-500: #334155;
+    --bs-deep-600: #334155;
+    --bs-deep-700: #1e293b;
+    --bs-deep-800: #0f172a;
+    --bs-deep-900: #020617;
 
     /* Domain colors */
-    --bs-domain-faas: #0000ff;
-    --bs-domain-fincore: #10b981;
-    --bs-domain-finops: #f59e0b;
+    --bs-domain-faas: #334155;
+    --bs-domain-fincore: #64748b;
+    --bs-domain-finops: #94a3b8;
     --bs-domain-fininfra: #64748b;
 
     /* Book component tokens */
@@ -70,7 +70,7 @@
     --ds-gray-1000: #171717;
     --ds-gray-alpha-400: rgba(0, 0, 0, 0.08);
     --ds-background-200: #fafafa;
-    --ds-book-bind: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0) 12%, rgba(255, 255, 255, 0.25) 29.25%, rgba(255, 255, 255, 0) 50.5%, rgba(255, 255, 255, 0) 75.25%, rgba(255, 255, 255, 0.25) 91%, rgba(255, 255, 255, 0)), linear-gradient(90deg, rgba(0, 0, 0, 0.03), rgba(0, 0, 0, 0.1) 12%, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0.02) 50%, rgba(0, 0, 0, 0.2) 73.5%, rgba(0, 0, 0, 0.5) 75.25%, rgba(0, 0, 0, 0.15) 85.25%, rgba(0, 0, 0, 0));
+    --ds-book-bind: none;
     --ds-shadow-book: 0 1px 1px 0 rgba(0, 0, 0, 0.02), 0 4px 8px -4px rgba(0, 0, 0, 0.1), 0 16px 24px -8px rgba(0, 0, 0, 0.03);
     --ds-shadow-book-border: inset 0 1px 2px 0 rgba(255, 255, 255, 0.3);
 
@@ -90,14 +90,14 @@
     --popover: 222.2 84% 4.9%;
     --popover-foreground: 210 40% 98%;
 
-    --primary: 240 100% 50%;
+    --primary: 215 25% 27%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 217.2 32.6% 17.5%;
     --secondary-foreground: 210 40% 98%;
 
     --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
+    --muted-foreground: 215 20.2% 73%;
 
     --accent: 217.2 32.6% 17.5%;
     --accent-foreground: 210 40% 98%;
@@ -107,7 +107,7 @@
 
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;
-    --ring: 240 100% 50%;
+    --ring: 215 20% 55%;
 
     /* Book component tokens */
     --ds-amber-600: #d97706;
@@ -186,21 +186,12 @@
     transform: rotateY(-38deg) translateY(-7px) scale(1.02);
   }
 
-  .bg-book-gradient {
-    background-image: linear-gradient(180deg, #ffffff 0%, #f6f6f7 100%);
+  .bg-book-surface {
+    background: #f8fafc;
   }
 
   .book-texture {
-    background-image: linear-gradient(
-      135deg,
-      rgba(255, 255, 255, 0.22) 25%,
-      transparent 25%,
-      transparent 50%,
-      rgba(255, 255, 255, 0.22) 50%,
-      rgba(255, 255, 255, 0.22) 75%,
-      transparent 75%,
-      transparent
-    );
+    background: #f8fafc;
     background-repeat: repeat;
     background-size: 6px 6px;
   }
@@ -355,3 +346,16 @@
     color: #64748b;
   }
 }
+
+/* Native progress bars otherwise keep the browser's green default. */
+progress {
+  appearance: none;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background-color: hsl(var(--muted));
+  color: #64748b;
+}
+progress::-webkit-progress-bar { background-color: hsl(var(--muted)); }
+progress::-webkit-progress-value { background-color: #64748b; }
+progress::-moz-progress-bar { background-color: #64748b; }

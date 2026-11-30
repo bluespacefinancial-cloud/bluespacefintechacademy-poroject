@@ -18,7 +18,7 @@ export function humaniseNotificationType(type) {
 const ROUTE_RULES = [
   { tokens: ['partner'], Student: '/partner-catalog', Partner: '/partner-courses', Administrator: '/partner-course-review' },
   { tokens: ['clinic'], Student: '/mentor-clinics', Instructor: '/mentor-clinics', Administrator: '/mentor-clinics' },
-  { tokens: ['certificate'], Student: '/certificates', Instructor: '/certificates', Administrator: '/certificates' },
+  { tokens: ['certificate'], Student: '/certificates', Instructor: '/panel-review', Administrator: '/panel-review' },
   { tokens: ['squad'], Student: '/my-squad', Instructor: '/squads', Administrator: '/squads' },
   { tokens: ['project', 'deliverable'], Student: '/my-squad', Instructor: '/project-review', Administrator: '/project-review' },
   { tokens: ['module'], Student: '/my-learning', Instructor: '/my-modules', Administrator: '/curriculum' },
@@ -35,7 +35,7 @@ export function notificationRoute(type, role = 'Student') {
   const normalised = String(type || '').toLowerCase()
   for (const rule of ROUTE_RULES) {
     if (rule.tokens.some((token) => normalised.includes(token))) {
-      return rule[role] || rule.Student || '/notifications'
+      return rule[role] || '/notifications'
     }
   }
   return '/notifications'

@@ -4,7 +4,6 @@ import toast from 'react-hot-toast'
 import { api } from '../lib/backend'
 import { Button } from '../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card'
-import { Badge } from '../components/ui/badge'
 import { Input } from '../components/ui/input'
 import { emailService } from '../lib/emailService'
 
@@ -40,6 +39,8 @@ export default function ApplicationReview() {
   }
 
   useEffect(() => {
+    // The initial fetch sets loading before its asynchronous request.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     load()
   }, [])
 
@@ -140,7 +141,7 @@ export default function ApplicationReview() {
                 onClick={() => setStatusFilter('pending')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
                   statusFilter === 'pending'
-                    ? 'bg-amber-600 text-white shadow-xs'
+                    ? 'bg-slate-600 text-white shadow-xs'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -152,7 +153,7 @@ export default function ApplicationReview() {
                 onClick={() => setStatusFilter('approved')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
                   statusFilter === 'approved'
-                    ? 'bg-emerald-600 text-white shadow-xs'
+                    ? 'bg-slate-600 text-white shadow-xs'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -260,7 +261,7 @@ export default function ApplicationReview() {
               <Card
                 key={app.id}
                 className={`border transition-colors ${
-                  isPending ? 'border-amber-500/40 bg-card' : 'border-border bg-card/80'
+                  isPending ? 'border-slate-500/40 bg-card' : 'border-border bg-card/80'
                 }`}
               >
                 <CardHeader className="p-4 sm:p-5 pb-3 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
@@ -278,7 +279,7 @@ export default function ApplicationReview() {
                         </span>
                       )}
                       {app.requested_role === 'Partner' && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-purple-700 text-white">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-slate-700 text-white">
                           <Briefcase size={12} /> Partner
                         </span>
                       )}
@@ -303,12 +304,12 @@ export default function ApplicationReview() {
                   {/* Status Badge */}
                   <div className="shrink-0">
                     {isPending && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold bg-amber-600 text-white shadow-xs">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold bg-slate-600 text-white shadow-xs">
                         <Clock size={12} /> Pending Review
                       </span>
                     )}
                     {isApproved && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-600 text-white shadow-xs">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold bg-slate-600 text-white shadow-xs">
                         <CheckCircle2 size={12} /> Approved
                       </span>
                     )}

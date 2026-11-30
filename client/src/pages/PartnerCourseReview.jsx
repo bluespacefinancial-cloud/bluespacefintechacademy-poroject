@@ -7,6 +7,7 @@ import { Badge } from '../components/ui/badge'
 import { Textarea } from '../components/ui/textarea'
 import { api } from '../lib/backend'
 import { getCurrentProfile } from '../lib/profile'
+import StorageImage from '../components/StorageImage'
 
 const REVIEW_STATUSES = ['submitted', 'under_review', 'changes_requested', 'approved']
 
@@ -106,7 +107,7 @@ export default function PartnerCourseReview() {
       </div>
 
       {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      {message && <p role="status" className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p>}
+      {message && <p role="status" className="rounded-md bg-slate-50 p-3 text-sm text-slate-700">{message}</p>}
 
       {loading && <p className="py-12 text-center text-sm text-gray-500">Loading course reviews…</p>}
 
@@ -131,7 +132,7 @@ export default function PartnerCourseReview() {
               <CardHeader className="flex flex-row items-start justify-between gap-3">
                 <div className="flex min-w-0 items-start gap-3">
                   {course.partners?.logo_url && (
-                    <img
+                    <StorageImage
                       src={course.partners.logo_url}
                       alt=""
                       className="h-10 w-10 shrink-0 object-contain"
@@ -157,14 +158,14 @@ export default function PartnerCourseReview() {
                 )}
 
                 {course.status === 'changes_requested' && course.rejection_reason && (
-                  <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                  <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-900">
                     <span className="font-semibold">Returned to partner: </span>
                     {course.rejection_reason}
                   </div>
                 )}
 
                 {lessonCount === 0 && (
-                  <p className="text-xs text-amber-700">
+                  <p className="text-xs text-slate-700">
                     This course has no lessons yet. Publishing it would give students an empty course.
                   </p>
                 )}

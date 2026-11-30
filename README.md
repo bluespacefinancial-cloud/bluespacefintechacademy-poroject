@@ -18,24 +18,63 @@ The academy runs cohort-based programmes with separate portals for every role:
 - **Partners** manage their organisation's courses and lessons in the partner
   catalogue.
 
-Modules, lessons and progress are organised by cohort, stage and domain, with a
-bookshelf-style module selector on the student learning page.
+Modules, lessons and progress are organised by cohort, stage and domain on the
+student learning page.
 
 ## How it works
 
-The React client talks only to the Laravel API. Laravel authenticates users with
-opaque bearer tokens and proxies data requests to PostgREST using short-lived
-signed JWTs. PostgreSQL row-level security and column-level grants decide what
-each role can read and write, so the browser never talks to the database or
-receives a database role claim.
+The React client uses Supabase Auth, PostgREST, Storage and Edge Functions.
+Database row-level policies and workflow triggers enforce ownership and review
+transitions. The browser uses only the public/anon key; the service-role key
+belongs exclusively in server-side function secrets.
 
-## Tech stack
+The Laravel application in `backend/` is the legacy API and is not called by
+the current client. The standalone PostgreSQL/PostgREST Docker Compose setup
+supports that legacy architecture; it does not start Supabase Auth or Storage.
 
-- React 18, Vite, Tailwind CSS, shadcn/ui
-- Laravel 13 API with opaque bearer tokens
-- PostgREST as the internal data API
-- PostgreSQL 17 with row-level security
-- Docker Compose for the local stack
+## Academy workflow
+
+- Administrators review applications and assign approved students to a cohort
+  and track. Instructors and partners receive their respective workspaces.
+- Students follow published, track-specific lessons, submit practical work and
+  quizzes, and respond to instructor feedback.
+- Quiz attempts move from draft to submitted to graded. Submitted answers are
+  locked; only staff can record results. Failed attempts may be retried, with
+  previous results retained.
+- Capstone submissions go to the panel queue. Academy certification requires
+  a passed capstone review for the same learner, cohort and track.
+- Optional partner courses remain separate from the academy learning path.
+
+The student overview derives its next action from these records. Lesson
+completion is shown separately from assessment and certification decisions.
+
+## Local development
+
+```bash
+cd client
+npm ci
+cp .env.example .env
+# Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY for your development project.
+npm run dev
+```
+
+The Supabase project must have the academy schema and policies installed.
+For an existing development database, apply the SQL updates in `database/`
+in numeric order without resetting data. Updates 14 and 15 add quiz review
+protections and the capstone certification gate; updates 16–19 harden shared
+academy access, uploads, partner review locks and internal visibility. Update
+20 re-asserts lesson visibility, removes anonymous learning-table grants and
+makes media buckets private. All of these must also be applied to the hosted
+project before deploying the redesigned client. Deploy the tracked
+`supabase/functions/auth-handler` and `email-service` sources with them.
+
+Update `13_demo_data_consolidation.sql` targets an older seed (cohort 33 and
+user IDs 117–130) and must not be applied to a fresh database built from
+`01_schema.sql`; the checked-in seed is already consolidated.
+
+Validation: `npm run build`, `npm run lint`, and `npm test` in `client/`.
+Database workflow checks in `database/tests/` run in rolled-back transactions
+against a seeded development database; they are not production health checks.
 
 ## Documentation
 
@@ -50,3 +89,34 @@ before deploying.
 ## License
 
 Private — BlueSPACE Internal.
+
+## Shared academy and partner access
+
+The platform operates as one BlueSPACE academy. Partner companies supply
+courses; they do not have separate company learning academies or company
+administrator roles. Each supplier's course studio and learner enrolment
+visibility are scoped to that supplier. Suppliers edit drafts and requested
+revisions; submitted or published content requires academy review.
+
+Updates 16–20 add atomic application persistence, fail-closed privileged RPCs,
+scoped author uploads, partner review locks, internal learning visibility and
+private media. Deploy these database updates with the updated `auth-handler`
+and `email-service` functions. Apply updates in numeric order; Storage steps
+are skipped on the standalone Laravel database when Storage is absent.
+
+Supabase Auth is the single identity authority for the academy. The Laravel
+API in `backend/` is retained as a legacy reference only and is not deployed
+or called by the browser; its password/token store is deliberately not
+synchronised with Supabase Auth. Configure real mail delivery and staff MFA in
+Supabase before launch.
+
+Course media buckets are private. Uploads return a `storage://bucket/path`
+reference that is stored on course and lesson rows, and the client resolves
+it to a short-lived signed URL at display time. Legacy public object URLs are
+resolved the same way. Upload ownership policies do not make public buckets
+private, so do not revert update 20.
+
+Backend auth tests use temporary PostgreSQL tables and roll back their fixtures.
+Run them with a development PostgreSQL connection (`DB_CONNECTION=pgsql`) via
+`backend/bin/artisan test --compact`. Default SQLite runs skip the
+PostgreSQL-specific auth cases; they must be run against PostgreSQL for validation.

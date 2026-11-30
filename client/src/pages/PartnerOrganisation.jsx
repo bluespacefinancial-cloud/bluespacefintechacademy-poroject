@@ -292,7 +292,7 @@ export default function PartnerOrganisation() {
                 {partner.created_at ? new Date(partner.created_at).toLocaleDateString() : '—'}
               </p>
             </div>
-            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-800">
+            <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] leading-relaxed text-slate-800">
               Review status, approval and the public slug are controlled by the academy. Contact your
               programme lead if any of them look wrong.
             </p>

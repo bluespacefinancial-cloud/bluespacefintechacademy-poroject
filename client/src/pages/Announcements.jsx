@@ -200,7 +200,7 @@ export default function Announcements() {
       </div>
 
       {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      {message && <p role="status" className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p>}
+      {message && <p role="status" className="rounded-md bg-slate-50 p-3 text-sm text-slate-700">{message}</p>}
 
       {isStaff && composerOpen && (
         <Card>

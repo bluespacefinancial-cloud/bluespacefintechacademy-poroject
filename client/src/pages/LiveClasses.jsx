@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { Calendar, ExternalLink, Plus, Video, Users, RefreshCw, Clock, ArrowLeft } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../lib/backend'
@@ -25,7 +24,7 @@ const EMPTY_FORM = {
 
 const STATUS_COLORS = {
   scheduled: 'bg-deep-600 text-white border-transparent font-semibold',
-  live: 'bg-emerald-600 text-white border-transparent font-semibold',
+  live: 'bg-slate-600 text-white border-transparent font-semibold',
   completed: 'bg-slate-700 text-white border-transparent font-semibold',
   cancelled: 'bg-rose-600 text-white border-transparent font-semibold',
 }
@@ -208,10 +207,10 @@ export default function LiveClasses() {
                 </Card>
               ) : (
                 /* Live Virtual Classroom Stage */
-                <div className="w-full aspect-video rounded-xl border border-border bg-gradient-to-br from-slate-900 via-deep-950/40 to-slate-950 relative flex flex-col justify-between p-6 sm:p-8 overflow-hidden shadow-xl">
+                <div className="w-full aspect-video rounded-xl border border-border bg-slate-900    relative flex flex-col justify-between p-6 sm:p-8 overflow-hidden shadow-xl">
                   {/* Ambient background glows */}
                   <div className="absolute -top-24 -right-24 w-96 h-96 bg-deep-600/10 rounded-full blur-3xl pointer-events-none" />
-                  <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none" />
+                  <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-slate-600/10 rounded-full blur-3xl pointer-events-none" />
 
                   {/* Top Badge Row */}
                   <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">

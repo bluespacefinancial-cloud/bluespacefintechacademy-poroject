@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { api } from '../../lib/backend'
 import { Badge } from '../ui/badge'
+import * as Dialog from '@radix-ui/react-dialog'
 import {
   LayoutDashboard,
   BookOpen,
@@ -24,7 +25,6 @@ import {
   ChevronUp,
   Shield,
   GraduationCap as SchoolIcon,
-  Monitor,
   User,
   Award,
 } from 'lucide-react'
@@ -32,12 +32,14 @@ import {
 const sidebarGroups = {
   Student: [
     {
-      category: 'Coursework',
+      category: 'My learning',
       icon: BookOpen,
       items: [
-        { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', shortLabel: 'Dashboard', ariaLabel: 'Dashboard' },
-        { to: '/my-learning', icon: BookOpen, label: 'Curriculum & Labs', shortLabel: 'Curriculum', ariaLabel: 'Curriculum and Labs' },
-        { to: '/partner-catalog', icon: SchoolIcon, label: 'Partner Courses', shortLabel: 'Partners', ariaLabel: 'Partner Courses' },
+        { to: '/dashboard', icon: LayoutDashboard, label: 'Overview', shortLabel: 'Home', ariaLabel: 'Dashboard' },
+        { to: '/my-learning', icon: BookOpen, label: 'Learning path', shortLabel: 'Learn', ariaLabel: 'Curriculum and Labs' },
+        { to: '/lab-workspace', icon: ClipboardList, label: 'Practical work', shortLabel: 'Labs' },
+        { to: '/progress', icon: BarChart3, label: 'My progress', shortLabel: 'Progress' },
+        { to: '/partner-catalog', icon: SchoolIcon, label: 'Optional partner courses', shortLabel: 'Partners', ariaLabel: 'Partner Courses' },
       ],
     },
     {
@@ -50,10 +52,11 @@ const sidebarGroups = {
       ],
     },
     {
-      category: 'Credentials',
+      category: 'Completion',
       icon: Shield,
       items: [
-        { to: '/certificates', icon: Award, label: 'Capstone & Certificates', shortLabel: 'Capstone', ariaLabel: 'Capstone and Certificates' },
+        { to: '/capstone', icon: FileText, label: 'Capstone', shortLabel: 'Capstone' },
+        { to: '/certificates', icon: Award, label: 'Certificates', shortLabel: 'Credentials', ariaLabel: 'Capstone and Certificates' },
       ],
     },
   ],
@@ -62,20 +65,21 @@ const sidebarGroups = {
       category: 'Teaching',
       icon: SchoolIcon,
       items: [
-        { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', shortLabel: 'Dashboard', ariaLabel: 'Dashboard' },
+        { to: '/dashboard', icon: LayoutDashboard, label: 'Overview', shortLabel: 'Home', ariaLabel: 'Dashboard' },
         { to: '/my-modules', icon: BookOpen, label: 'My Modules', shortLabel: 'Modules', ariaLabel: 'My Modules' },
+        { to: '/assessment-reviews', icon: CheckCircle, label: 'Quiz reviews', shortLabel: 'Quizzes' },
+        { to: '/quiz-management', icon: ClipboardList, label: 'Quiz authoring', shortLabel: 'Author' },
         { to: '/grading', icon: ClipboardList, label: 'Evaluation & Grading', shortLabel: 'Grading', ariaLabel: 'Evaluation & Grading' },
         { to: '/student-monitoring', icon: Activity, label: 'Student Monitoring', shortLabel: 'Monitoring', ariaLabel: 'Student Monitoring' },
       ],
     },
     {
       category: 'Classes & Clinics',
-      icon: Monitor,
+      icon: Video,
       items: [
         { to: '/live-classes', icon: Video, label: 'Live Classes', shortLabel: 'Classes', ariaLabel: 'Live Classes' },
         { to: '/mentor-clinics', icon: Activity, label: 'Mentor Clinics', shortLabel: 'Clinics', ariaLabel: 'Mentor Clinics' },
-        { to: '/capstone', icon: FileText, label: 'Capstone', shortLabel: 'Capstone', ariaLabel: 'Capstone' },
-        { to: '/panel-review', icon: ClipboardList, label: 'Panel Review', shortLabel: 'Panels', ariaLabel: 'Panel Review' },
+        { to: '/panel-review', icon: ClipboardList, label: 'Capstone reviews', shortLabel: 'Panels', ariaLabel: 'Panel Review' },
         { to: '/mentor-evaluation', icon: CheckCircle, label: 'Mentor Evaluation', shortLabel: 'Evaluation', ariaLabel: 'Mentor Evaluation' },
       ],
     },
@@ -94,31 +98,24 @@ const sidebarGroups = {
       category: 'Courses',
       icon: SchoolIcon,
       items: [
-        { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', shortLabel: 'Dashboard', ariaLabel: 'Dashboard' },
+        { to: '/dashboard', icon: LayoutDashboard, label: 'Overview', shortLabel: 'Home', ariaLabel: 'Dashboard' },
         { to: '/partner-courses', icon: BookOpen, label: 'Course Studio', shortLabel: 'Studio', ariaLabel: 'Course Studio' },
         { to: '/partner-organisation', icon: Briefcase, label: 'Organisation', shortLabel: 'Org', ariaLabel: 'Organisation Profile' },
-      ],
-    },
-    {
-      category: 'Community',
-      icon: Users,
-      items: [
-        { to: '/announcements', icon: MapPin, label: 'Announcements', shortLabel: 'Updates', ariaLabel: 'Announcements' },
       ],
     },
   ],
   Administrator: [
     {
-      category: 'Academy',
+      category: 'Admissions & setup',
       icon: SchoolIcon,
       items: [
-        { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', shortLabel: 'Dashboard', ariaLabel: 'Dashboard' },
+        { to: '/dashboard', icon: LayoutDashboard, label: 'Overview', shortLabel: 'Home', ariaLabel: 'Dashboard' },
+        { to: '/applications', icon: ClipboardList, label: 'Admissions', shortLabel: 'Admissions' },
         { to: '/user-management', icon: Users, label: 'User Management', shortLabel: 'Users', ariaLabel: 'User Management' },
         { to: '/cohorts', icon: GraduationCap, label: 'Cohorts', shortLabel: 'Cohorts', ariaLabel: 'Cohorts' },
         { to: '/enrolments', icon: Users, label: 'Enrolments', shortLabel: 'Enrolments', ariaLabel: 'Enrolments' },
         { to: '/instructor-assignments', icon: User, label: 'Instructor Assignments', shortLabel: 'Instructors', ariaLabel: 'Instructor Assignments' },
-        { to: '/applications', icon: ClipboardList, label: 'Applications', shortLabel: 'Applications', ariaLabel: 'Applications' },
-        { to: '/curriculum', icon: BookOpen, label: 'Curriculum', shortLabel: 'Curriculum', ariaLabel: 'Curriculum' },
+        { to: '/curriculum', icon: BookOpen, label: 'Curriculum', shortLabel: 'Learn', ariaLabel: 'Curriculum' },
       ],
     },
     {
@@ -133,9 +130,12 @@ const sidebarGroups = {
     },
     {
       category: 'Operations',
-      icon: Monitor,
+      icon: Video,
       items: [
         { to: '/squads', icon: Target, label: 'Squads', shortLabel: 'Squads', ariaLabel: 'Squads' },
+        { to: '/grading', icon: ClipboardList, label: 'Practical work reviews', shortLabel: 'Reviews' },
+        { to: '/assessment-reviews', icon: CheckCircle, label: 'Quiz reviews', shortLabel: 'Quizzes' },
+        { to: '/quiz-management', icon: BookOpen, label: 'Quiz authoring', shortLabel: 'Author' },
         { to: '/reports', icon: BarChart3, label: 'Reports', shortLabel: 'Reports', ariaLabel: 'Reports' },
         { to: '/audit-log', icon: Shield, label: 'Audit Log', shortLabel: 'Audit', ariaLabel: 'Audit Log' },
         { to: '/student-monitoring', icon: Activity, label: 'Student Monitoring', shortLabel: 'Monitoring', ariaLabel: 'Student Monitoring' },
@@ -147,8 +147,7 @@ const sidebarGroups = {
       category: 'Capstone & Review',
       icon: FileText,
       items: [
-        { to: '/capstone', icon: FileText, label: 'Capstone', shortLabel: 'Capstone', ariaLabel: 'Capstone' },
-        { to: '/panel-review', icon: ClipboardList, label: 'Panel Review', shortLabel: 'Panels', ariaLabel: 'Panel Review' },
+        { to: '/panel-review', icon: ClipboardList, label: 'Capstone reviews', shortLabel: 'Panels', ariaLabel: 'Panel Review' },
       ],
     },
   ],
@@ -158,7 +157,7 @@ export default function Sidebar({ open, onOpen, onClose }) {
   const { user, logout } = useAuth()
   const location = useLocation()
   const groups = sidebarGroups[user?.type] || sidebarGroups.Student
-  const SIDEBAR_STORAGE_KEY = 'bluespace:sidebar:openCategories'
+  const SIDEBAR_STORAGE_KEY = `bluespace:sidebar:${user?.type}:openCategories`
 
   const loadOpenCategories = () => {
     try {
@@ -260,6 +259,7 @@ export default function Sidebar({ open, onOpen, onClose }) {
           {groups.map((group) => (
             <div key={group.category} data-tour={`tour-sidebar-${group.category.toLowerCase().replace(/[^a-z0-9]/g, '-')}`} className="mb-2">
               <button
+                aria-expanded={isCategoryOpen(group.category)}
                 onClick={() => toggleCategory(group.category)}
                 className="flex items-center justify-between w-full px-2.5 py-1.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider transition-colors hover:text-slate-200"
               >
@@ -269,11 +269,11 @@ export default function Sidebar({ open, onOpen, onClose }) {
               <nav className={`space-y-0.5 mt-1 ${isCategoryOpen(group.category) ? '' : 'hidden'}`}>
                 {group.items.map((item) => {
                   const active = location.pathname === item.to ||
-                    (item.to === '/my-learning' && (location.pathname === '/lab-workspace' || location.pathname.startsWith('/lesson/'))) ||
+                    (item.to === '/my-learning' && location.pathname.startsWith('/lesson/')) ||
                     (item.to === '/partner-catalog' && location.pathname.startsWith('/partner-course/')) ||
                     (item.to === '/live-classes' && location.pathname === '/mentor-clinics') ||
                     (item.to === '/my-squad' && location.pathname === '/peer-reviews') ||
-                    (item.to === '/certificates' && (location.pathname === '/capstone' || location.pathname.startsWith('/certificate/')))
+                    (item.to === '/certificates' && location.pathname.startsWith('/certificate/'))
                   const itemTourTag = `tour-nav-${item.to.replace(/^\//, '').replace(/[^a-z0-9]/g, '-') || 'dashboard'}`
                   const badgeCount = item.to === '/notifications' ? unreadCount : null
                   return (
@@ -375,7 +375,7 @@ export default function Sidebar({ open, onOpen, onClose }) {
                     setProfileMenuOpen(false)
                     logout()
                   }}
-                  className="flex items-center gap-2.5 w-full px-3 py-2 rounded-lg text-xs font-medium text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors"
+                  className="flex items-center gap-2.5 w-full px-3 py-2 rounded-lg text-xs font-medium text-red-400 hover:text-red-300 hover:bg-slate-700/10 transition-colors"
                 >
                   <LogOut size={15} className="shrink-0" />
                   <span>Sign Out</span>
@@ -441,7 +441,7 @@ export default function Sidebar({ open, onOpen, onClose }) {
                   <div className="relative">
                     {Icon && <Icon size={19} className="shrink-0" />}
                     {badgeCount && badgeCount > 0 && (
-                      <span className="absolute -top-1 -right-2.5 bg-red-600 text-white text-[9px] font-bold px-1 min-w-[14px] h-[14px] flex items-center justify-center rounded-full">
+                      <span className="absolute -top-1 -right-2.5 bg-slate-700 text-white text-[9px] font-bold px-1 min-w-[14px] h-[14px] flex items-center justify-center rounded-full">
                         {badgeCount}
                       </span>
                     )}
@@ -461,7 +461,7 @@ export default function Sidebar({ open, onOpen, onClose }) {
                 <div className="relative">
                   <MoreHorizontal size={19} className="shrink-0" />
                   {unreadCount > 0 && (
-                    <span className="absolute -top-1 -right-2.5 bg-red-600 text-white text-[9px] font-bold px-1 min-w-[14px] h-[14px] flex items-center justify-center rounded-full">
+                    <span className="absolute -top-1 -right-2.5 bg-slate-700 text-white text-[9px] font-bold px-1 min-w-[14px] h-[14px] flex items-center justify-center rounded-full">
                       {unreadCount}
                     </span>
                   )}
@@ -476,12 +476,12 @@ export default function Sidebar({ open, onOpen, onClose }) {
       })()}
 
       {/* Mobile "More" Slide-up Drawer */}
-      {open && (
-        <div className="lg:hidden fixed inset-0 z-50">
-          <div className="absolute inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity" onClick={onClose} />
-          <div className="absolute bottom-0 left-0 right-0 bg-white dark:bg-[#0F172A] border-t border-gray-200 dark:border-slate-800 rounded-t-2xl shadow-2xl max-h-[85vh] flex flex-col animate-sheet-up pb-[env(safe-area-inset-bottom)]">
+      <Dialog.Root open={open} onOpenChange={(value) => { if (!value) onClose() }}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="lg:hidden fixed inset-0 z-50 bg-slate-950/60" />
+          <Dialog.Content aria-describedby={undefined} className="lg:hidden fixed z-50 bottom-0 left-0 right-0 bg-white dark:bg-[#0F172A] border-t border-gray-200 dark:border-slate-800 rounded-t-2xl shadow-2xl max-h-[85vh] flex flex-col animate-sheet-up pb-[env(safe-area-inset-bottom)]">
             <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 dark:border-slate-800/80 shrink-0">
-              <span className="text-sm font-bold text-gray-900 dark:text-white">Academy Menu</span>
+              <Dialog.Title className="text-sm font-bold text-gray-900 dark:text-white">Academy menu</Dialog.Title>
               <button onClick={onClose} className="p-1.5 text-gray-400 dark:text-slate-400 hover:text-gray-700 dark:hover:text-white rounded-md transition-colors">
                 <X size={20} />
                 <span className="sr-only">Close menu</span>
@@ -539,9 +539,9 @@ export default function Sidebar({ open, onOpen, onClose }) {
                 <span>Sign Out</span>
               </button>
             </div>
-          </div>
-        </div>
-      )}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </>
   )
 }

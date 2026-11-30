@@ -13,7 +13,6 @@ import {
   AlertCircle,
   ExternalLink,
   GraduationCap,
-  CreditCard,
 } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card'
@@ -22,8 +21,9 @@ import { Input } from '../components/ui/input'
 import { Textarea } from '../components/ui/textarea'
 import DashboardHeader from '../components/dashboard/DashboardHeader'
 import { api } from '../lib/backend'
+import { LOGIN_PATHS, passwordError } from '../lib/authPolicy'
+import { useAuth } from '../context/AuthContext'
 import { getCurrentProfile } from '../lib/profile'
-import { IDCardLanyard } from '../components/ui/id-card-lanyard'
 import { Breadcrumb } from '../components/ui/breadcrumb'
 import toast from 'react-hot-toast'
 
@@ -64,6 +64,7 @@ const ALL_SKILLS = [
 
 export default function ProfileSettings() {
   const navigate = useNavigate()
+  const { user, setUser: updateCurrentUser } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const tabParam = searchParams.get('tab')
   // The URL is the single source of truth for the active tab.
@@ -89,7 +90,6 @@ export default function ProfileSettings() {
 
   // Status & UI State
   const [loading, setLoading] = useState(true)
-  const [showIdCard, setShowIdCard] = useState(true)
   const [savingAccount, setSavingAccount] = useState(false)
   const [savingSkills, setSavingSkills] = useState(false)
   const [savingPassword, setSavingPassword] = useState(false)
@@ -109,7 +109,7 @@ export default function ProfileSettings() {
       try {
         const p = await getCurrentProfile()
         if (!p) {
-          navigate('/login')
+          navigate(LOGIN_PATHS[user?.type] || '/login')
           return
         }
 
@@ -197,6 +197,7 @@ export default function ProfileSettings() {
 
       if (updateError) throw updateError
       setProfile((prev) => ({ ...prev, ...updates }))
+      updateCurrentUser(updates)
       setMessage('Account profile details updated successfully.')
     } catch (err) {
       setError(err.message || 'Failed to update account details.')
@@ -254,12 +255,13 @@ export default function ProfileSettings() {
 
   const handlePasswordChange = async (e) => {
     e.preventDefault()
+    if (!passwordForm.current_password) { setError('Enter your current password.'); return }
     if (passwordForm.new_password !== passwordForm.confirm_password) {
       setError('New password and confirmation do not match.')
       return
     }
-    if (passwordForm.new_password.length < 8) {
-      setError('Password must be at least 8 characters.')
+    if (passwordError(passwordForm.new_password)) {
+      setError(passwordError(passwordForm.new_password))
       return
     }
 
@@ -268,8 +270,9 @@ export default function ProfileSettings() {
     setMessage('')
 
     try {
-      const { error: pwError } = await api.auth.updateUser({
-        password: passwordForm.new_password,
+      const { error: pwError } = await api.auth.changePassword({
+        currentPassword: passwordForm.current_password,
+        newPassword: passwordForm.new_password,
       })
       if (pwError) throw pwError
       setMessage('Your password has been changed successfully.')
@@ -298,11 +301,13 @@ export default function ProfileSettings() {
     )
   }
 
+  if (error && !profile) return <p role="alert" className="rounded-lg border border-border p-5 text-sm text-foreground">{error}</p>
+
   if (loading || !profile) {
     return (
       <div className="w-full space-y-6">
         <DashboardHeader
-          title="Fellow Profile & Showcase"
+          title="Profile & settings"
           subtitle="Manage your fintech track preferences, verified skills, and account security."
         />
         <div className="min-h-[300px] flex items-center justify-center bg-card border border-border rounded-xl">
@@ -325,50 +330,17 @@ export default function ProfileSettings() {
 
   return (
     <div className="w-full space-y-6">
-      {/* 3D Interactive Lanyard ID Badge on the profile area */}
-      {showIdCard && (
-        <IDCardLanyard
-          name={profile.name || 'Fellow'}
-          role={`${cohortName || 'Cohort 1'} • ${selectedRole || profile.track || 'Fellow'}`}
-          brand="BLUESPACE"
-          brandTagline="Fintech Academy"
-          pillars={["Code", "Ledgers", "Ship"]}
-          location="Accra · Lagos"
-          idNumber={profile.student_id || profile.id || 'BS-2026-0042'}
-          validThru="12/2027"
-          site="bluespacefintechacademy.com"
-          anchorX="calc(100% - 130px)"
-          anchorY={6}
-          zIndex={60}
-          showHint={true}
-          onClose={() => setShowIdCard(false)}
-        />
-      )}
-
       {/* Top Header */}
       <Breadcrumb items={[{ label: 'Profile & Settings' }]} />
       <DashboardHeader
-        title="Fellow Profile & Showcase"
+        title="Profile & settings"
         subtitle={`${profile.name || 'Fellow'} • ${profile.type || 'Student'} • ${cohortName}`}
         actions={
           <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground hidden sm:inline">
               ID: <span className="font-mono font-medium text-foreground" style={{ fontVariantNumeric: 'tabular-nums' }}>{profile.student_id || profile.id}</span>
             </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setShowIdCard(!showIdCard)}
-              className="text-xs border-border text-foreground dark:text-deep-300 bg-card hover:bg-muted/60 font-medium h-8"
-              title="Toggle Student Lanyard ID Badge"
-            >
-              <CreditCard size={13} className="mr-1.5 text-deep-600 dark:text-deep-400" />
-              {showIdCard ? 'Hide Lanyard' : 'Physical ID Badge'}
-            </Button>
-            <Badge variant="solidEmerald" className="text-xs font-semibold px-2.5 py-0.5">
-              Active Enrolment
-            </Badge>
+            <Badge variant="outline" className="text-xs">{profile.is_active ? 'Active account' : 'Inactive account'}</Badge>
           </div>
         }
       />
@@ -381,8 +353,8 @@ export default function ProfileSettings() {
         </div>
       )}
       {message && (
-        <div className="rounded-lg border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/40 p-3.5 text-xs text-emerald-800 dark:text-emerald-300 flex items-start gap-2">
-          <CheckCircle2 size={15} className="shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
+        <div className="rounded-lg border border-slate-200 dark:border-slate-900/50 bg-slate-50 dark:bg-slate-950/40 p-3.5 text-xs text-slate-800 dark:text-slate-300 flex items-start gap-2">
+          <CheckCircle2 size={15} className="shrink-0 mt-0.5 text-slate-600 dark:text-slate-400" />
           <span>{message}</span>
         </div>
       )}
@@ -430,7 +402,7 @@ export default function ProfileSettings() {
           <Award size={15} />
           Credentials & Capstone
           {certifications.length > 0 && (
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/50 dark:bg-emerald-950/40">
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800/60 bg-slate-50/50 dark:bg-slate-950/40">
               {certifications.length}
             </span>
           )}
@@ -562,23 +534,12 @@ export default function ProfileSettings() {
                 <div className="flex justify-between items-center py-1 border-b border-border">
                   <span className="text-muted-foreground">Academic Status</span>
                   <Badge variant="solidEmerald" className="text-[10px] font-semibold">
-                    Enrolled
+                    {cohortName ? 'Cohort assigned' : 'Awaiting assignment'}
                   </Badge>
                 </div>
                 <div className="flex justify-between items-center py-1">
                   <span className="text-muted-foreground">Certificates Earned</span>
                   <span className="font-semibold text-foreground">{certifications.length}</span>
-                </div>
-                <div className="pt-2 border-t border-border flex items-center justify-between">
-                  <span className="text-muted-foreground">Interactive Lanyard</span>
-                  <button
-                    type="button"
-                    onClick={() => setShowIdCard(!showIdCard)}
-                    className="text-xs font-semibold text-deep-600 dark:text-deep-400 hover:underline flex items-center gap-1 cursor-pointer"
-                  >
-                    <CreditCard size={12} />
-                    {showIdCard ? 'Hide Badge' : 'View Hanging Badge'}
-                  </button>
                 </div>
               </CardContent>
             </Card>
@@ -877,7 +838,7 @@ export default function ProfileSettings() {
                     </Badge>
                   </div>
                   {capstoneSubmission.score !== null && (
-                    <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                    <p className="text-xs font-bold text-slate-600 dark:text-slate-400">
                       Panel Score: {capstoneSubmission.score}/100
                     </p>
                   )}
@@ -973,12 +934,30 @@ export default function ProfileSettings() {
             <CardContent className="p-5">
               <form onSubmit={handlePasswordChange} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-foreground mb-1">
+                  <label htmlFor="current-password" className="block text-xs font-semibold text-foreground mb-1">
+                    Current Password <span className="text-red-500">*</span>
+                  </label>
+                  <Input
+                    id="current-password"
+                    type="password"
+                    required
+                    autoComplete="current-password"
+                    placeholder="Enter your current password"
+                    value={passwordForm.current_password}
+                    onChange={(e) => setPasswordForm({ ...passwordForm, current_password: e.target.value })}
+                    className="text-xs"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="new-password" className="block text-xs font-semibold text-foreground mb-1">
                     New Password <span className="text-red-500">*</span>
                   </label>
                   <Input
+                    id="new-password"
                     type="password"
                     required
+                    autoComplete="new-password"
                     placeholder="At least 8 characters"
                     value={passwordForm.new_password}
                     onChange={(e) => {
@@ -996,8 +975,8 @@ export default function ProfileSettings() {
                             passwordStrength < 40
                               ? 'bg-red-500'
                               : passwordStrength < 70
-                              ? 'bg-amber-500'
-                              : 'bg-emerald-500'
+                              ? 'bg-slate-500'
+                              : 'bg-slate-500'
                           }`}
                           style={{ width: `${passwordStrength}%` }}
                         />
@@ -1007,8 +986,8 @@ export default function ProfileSettings() {
                           passwordStrength < 40
                             ? 'text-red-600 dark:text-red-400'
                             : passwordStrength < 70
-                            ? 'text-amber-600 dark:text-amber-400'
-                            : 'text-emerald-600 dark:text-emerald-400'
+                            ? 'text-slate-600 dark:text-slate-400'
+                            : 'text-slate-600 dark:text-slate-400'
                         }`}
                       >
                         {passwordStrength < 40
@@ -1022,12 +1001,14 @@ export default function ProfileSettings() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-foreground mb-1">
+                  <label htmlFor="confirm-password" className="block text-xs font-semibold text-foreground mb-1">
                     Confirm New Password <span className="text-red-500">*</span>
                   </label>
                   <Input
+                    id="confirm-password"
                     type="password"
                     required
+                    autoComplete="new-password"
                     placeholder="Repeat new password"
                     value={passwordForm.confirm_password}
                     onChange={(e) => setPasswordForm({ ...passwordForm, confirm_password: e.target.value })}

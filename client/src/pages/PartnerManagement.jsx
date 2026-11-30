@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Input } from '../components/ui/input'
 import { Badge } from '../components/ui/badge'
 import { api } from '../lib/backend'
+import StorageImage from '../components/StorageImage'
 
 export default function PartnerManagement() {
   const [partners, setPartners] = useState([])
@@ -51,7 +52,7 @@ export default function PartnerManagement() {
               <CardContent className="space-y-3 p-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    {partner.logo_url && <img src={partner.logo_url} alt="" className="h-10 w-10 rounded object-contain" />}
+                    {partner.logo_url && <StorageImage src={partner.logo_url} alt="" className="h-10 w-10 rounded object-contain" />}
                     <div>
                       <p className="text-sm font-medium text-gray-900 dark:text-white">{partner.name}</p>
                       <p className="text-xs text-gray-500 dark:text-gray-400">{partner.slug}</p>

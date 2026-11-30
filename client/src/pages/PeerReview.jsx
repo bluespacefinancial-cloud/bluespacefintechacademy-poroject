@@ -48,7 +48,7 @@ export default function PeerReview() {
         </p>
       )}
       {message && (
-        <p className="mb-4 rounded bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/50 p-3 text-sm text-emerald-700 dark:text-emerald-400">
+        <p className="mb-4 rounded bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-900/50 p-3 text-sm text-slate-700 dark:text-slate-400">
           {message}
         </p>
       )}

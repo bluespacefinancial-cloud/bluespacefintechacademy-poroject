@@ -59,6 +59,7 @@ const LazyStudentMonitoring = Lazy(() => import('./pages/StudentMonitoring'))
 const LazyQuiz = Lazy(() => import('./pages/Quiz'))
 const LazyNotifications = Lazy(() => import('./pages/Notifications'))
 const LazyCertificateVerify = Lazy(() => import('./pages/CertificateVerify'))
+const LazyAssessmentReviews = Lazy(() => import('./pages/AssessmentReviews'))
 const LazyQuizManagement = Lazy(() => import('./pages/QuizManagement'))
 const LazyProjectReview = Lazy(() => import('./pages/ProjectReview'))
 const LazyPeerReview = Lazy(() => import('./pages/PeerReview'))
@@ -99,11 +100,11 @@ export default function App() {
   return (
     <ErrorBoundary>
       <Routes>
-        <Route path="/login" element={<Navigate to="/student-login" replace />} />
-      <Route path="/student-login" element={user ? <Navigate to="/" replace /> : <Login />} />
-      <Route path="/instructor-login" element={user ? <Navigate to="/" replace /> : <Login />} />
-      <Route path="/partner-login" element={user ? <Navigate to="/" replace /> : <Login />} />
-      <Route path="/admin-login" element={user ? <Navigate to="/" replace /> : <Login />} />
+        <Route path="/login" element={<Login />} />
+      <Route path="/student-login" element={user && !user.forcePasswordChange ? <Navigate to="/dashboard" replace /> : <Login />} />
+      <Route path="/instructor-login" element={user && !user.forcePasswordChange ? <Navigate to="/dashboard" replace /> : <Login />} />
+      <Route path="/partner-login" element={user && !user.forcePasswordChange ? <Navigate to="/dashboard" replace /> : <Login />} />
+      <Route path="/admin-login" element={user && !user.forcePasswordChange ? <Navigate to="/dashboard" replace /> : <Login />} />
       <Route path="/register" element={user ? <Navigate to="/" replace /> : <Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
@@ -129,6 +130,7 @@ export default function App() {
         <Route path="peer-reviews" element={<ProtectedRoute roles={['Student']}><LazyPeerReview /></ProtectedRoute>} />
         <Route path="project-review" element={<ProtectedRoute roles={['Instructor', 'Administrator']}><LazyProjectReview /></ProtectedRoute>} />
         <Route path="mentor-evaluation" element={<ProtectedRoute roles={['Instructor', 'Administrator']}><LazyMentorEvaluation /></ProtectedRoute>} />
+        <Route path="assessment-reviews" element={<ProtectedRoute roles={['Instructor', 'Administrator']}><LazyAssessmentReviews /></ProtectedRoute>} />
         <Route path="quiz-management" element={<ProtectedRoute roles={['Instructor', 'Administrator']}><LazyQuizManagement /></ProtectedRoute>} />
         <Route path="my-modules" element={<ProtectedRoute roles={['Instructor', 'Administrator']}><LazyMyModules /></ProtectedRoute>} />
         <Route path="modules/create" element={<ProtectedRoute roles={['Instructor', 'Administrator']}><LazyModuleEditor /></ProtectedRoute>} />
@@ -139,7 +141,7 @@ export default function App() {
         <Route path="announcements" element={<ProtectedRoute roles={['Student', 'Instructor', 'Administrator']}><LazyAnnouncements /></ProtectedRoute>} />
         <Route path="squads" element={<ProtectedRoute roles={['Instructor', 'Administrator']}><LazySquadManagement /></ProtectedRoute>} />
         <Route path="use-case-assignment" element={<ProtectedRoute roles={['Administrator']}><LazyUseCaseAssignment /></ProtectedRoute>} />
-        <Route path="capstone" element={<ProtectedRoute roles={['Student', 'Instructor', 'Administrator']}><LazyCapstoneSubmission /></ProtectedRoute>} />
+        <Route path="capstone" element={<ProtectedRoute roles={['Student', 'Instructor', 'Administrator']}>{user?.type === 'Student' ? <LazyCapstoneSubmission /> : <Navigate to="/panel-review" replace />}</ProtectedRoute>} />
         <Route path="lesson/:lessonId" element={<ProtectedRoute roles={['Student', 'Instructor', 'Administrator']}><LazyLessonPlayer /></ProtectedRoute>} />
         <Route path="live-classes" element={<ProtectedRoute><LazyLiveClasses /></ProtectedRoute>} />
         <Route path="student-monitoring" element={<ProtectedRoute roles={['Instructor', 'Administrator']}><LazyStudentMonitoring /></ProtectedRoute>} />

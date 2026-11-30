@@ -9,12 +9,12 @@ export const PROFILE_COLUMNS =
 export async function getCurrentProfile() {
   const { data: authData, error: authError } = await api.auth.getUser()
   if (authError) throw authError
-  if (!authData.user?.email) return null
+  if (!authData.user?.id) return null
 
   const { data, error } = await api
     .from('users')
     .select(PROFILE_COLUMNS)
-    .eq('email', authData.user.email)
+    .eq('auth_user_id', authData.user.id)
     .single()
 
   if (error) throw error

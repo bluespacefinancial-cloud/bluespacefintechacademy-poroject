@@ -1,5 +1,12 @@
 # BlueSPACE Fintech Academy LMS — Documentation
 
+> Current architecture: the React client calls Supabase (Auth, PostgREST,
+> Storage, Edge Functions) directly. Supabase Auth is the single identity
+> authority. Laravel and the standalone Docker Compose stack described below
+> are retained as legacy reference only and are not deployed or called by the
+> browser. See README.md for the active workflow and for deployment of updates
+> 14–20. Course media is private and served through short-lived signed URLs.
+
 The single technical reference for developers, operators, and contributors.
 It covers the architecture, database, security model, API, client integration,
 design system, test logins, and deployment.
@@ -268,8 +275,22 @@ order, when Docker creates the volume:
 | `08_column_grants.sql` | Re-asserts column-level grants lost to `ALTER DEFAULT PRIVILEGES`: hidden `users.password`, `labs.solution_code`, `assessment_questions.correct_answer` |
 | `09_media_assets.sql` | Service-only `media_assets` upload index; `type`, `audio_url`, `duration_seconds`, `thumbnail_url`, `caption_url` on `partner_course_lessons` |
 | `10_partner_enrolment_scope.sql` | Scopes Partner access on `partner_course_enrolments` to courses owned by the caller's organisation (students stay self-only, Administrators stay global) |
+| `11_partner_media_and_lessons.sql` | Adds partner lesson media columns and private Storage buckets/policies (skipped when Storage is absent) |
 | `11_partner_profile_update.sql` | Partners can update their own organisation profile; a guard trigger freezes identity, slug and review/approval columns |
 | `12_trim_demo_accounts.sql` | Removes the extra seeded demo accounts and their dependent demo rows, leaving one login per role (see Test Logins) |
+| `13_demo_data_consolidation.sql` | Legacy data consolidation for an older seed; do **not** apply to a fresh database built from `01_schema.sql` |
+| `14_assessment_workflow.sql` | Draft/submitted/graded quiz attempts and locked submitted answers |
+| `15_certification_review_gate.sql` | Certification requires a passed capstone review |
+| `16_shared_academy_access.sql` | Atomic applications and fail-closed privileged RPCs |
+| `17_author_upload_access.sql` | Scopes author uploads to role and path ownership |
+| `18_partner_review_lock.sql` | Locks partner review/approval columns |
+| `19_internal_learning_visibility.sql` | Internal-only visibility for modules, lessons, assessments, announcements and partners |
+| `20_private_media_and_learning_scope.sql` | Re-asserts lesson visibility, revokes anonymous learning grants, makes media buckets private with authenticated reads |
+
+Two files share the number `11`; apply them in the order listed above. On a
+managed Supabase project, do **not** run `00_bootstrap.sql` wholesale — it sets
+hard-coded role passwords and `ALTER ROLE` statements. Create the project with
+Supabase's standard roles and apply only the academy schema/policy files.
 
 `00_bootstrap.sql` creates these API roles:
 
@@ -464,8 +485,12 @@ to 30 per minute.
 
 ### Media uploads
 
-`POST /api/media` accepts `multipart/form-data` with `kind` and `file`. Only
-`Partner`, `Instructor` and `Administrator` profiles may upload.
+The current client uploads directly to private Supabase Storage buckets via
+`api.uploadMedia(file, kind)` (see `client/src/lib/supabase.js`). Only
+`Partner`, `Instructor` and `Administrator` profiles may upload; Storage and
+table policies enforce role, path ownership and MIME type. The returned value
+is a `storage://bucket/path` reference, resolved to a short-lived signed URL
+on read. `POST /api/media` below is the legacy Laravel endpoint.
 
 | Kind | Accepted | Max size |
 |------|----------|----------|
@@ -526,19 +551,21 @@ Supported auth calls: `signInWithPassword`, `signOut`, `getSession`, `getUser`,
 Supported function calls: `functions.invoke('auth-handler' | 'email-service')`
 and `rpc(name, params)`.
 
-`api.uploadMedia(file, kind)` posts multipart form data to `/api/media` and
-returns `{ data, error }`. It must not be sent through the JSON query builder:
-the browser sets the multipart boundary. `components/MediaUpload.jsx` wraps it
-with size/type hints, upload state and inline validation for authoring forms.
+`api.uploadMedia(file, kind)` uploads to Supabase Storage and returns
+`{ data, error }` with a `storage://` reference in `data.url`. `components/
+MediaUpload.jsx` wraps it with size/type hints, upload state and inline
+validation. `api.resolveMediaUrl(value)` and `useResolvedMediaUrl` convert
+stored references (and legacy public URLs) into signed URLs for playback and
+images.
 
 ### Password recovery
 
-The reset link is `/reset-password?from=…#access_token=…&type=recovery`.
-`lib/backend.js` stores the token in `sessionStorage`, removes it from the
-address bar, emits `PASSWORD_RECOVERY`, and exchanges it through
-`POST /api/auth/reset-password` when the form calls
-`api.auth.updateUser({ password })`. The recovery token cannot be used for data
-access.
+Supabase Auth sends a recovery link to `/reset-password`. The SDK detects the
+recovery session from the URL hash and emits `PASSWORD_RECOVERY`; the form then
+calls `api.auth.updateUser({ password })` (Supabase Auth). Password changes in
+ProfileSettings first reauthenticate with the current password via
+`api.auth.changePassword`. The Laravel `POST /api/auth/reset-password` flow is
+legacy only.
 
 ### Authentication flow
 
@@ -875,7 +902,7 @@ Without `is_active = 1`, login fails with "This account has been deactivated."
 | `client/src/components/certificate/ProfessionalCertificate.jsx` | Print certificate and verification view |
 | `client/src/lib/csv.js` | RFC 4180 CSV export helper |
 | `client/public/manifest.json` | PWA app metadata, icons, shortcuts |
-| `client/public/sw.js` | Service worker: offline shell, cached API fallback |
+| `client/public/sw.js` | Service worker: offline shell for public static assets (never caches authenticated API responses) |
 | `docs/DESIGN_SYSTEM.md` | Visual language and component rules |
 | `README.md` | Product overview and quick start |
 | `assets/brand/` | Brand source assets (logos) |
@@ -883,11 +910,17 @@ Without `is_active = 1`, login fails with "This account has been deactivated."
 
 ### Known gaps
 
-- Dead page files: `LabsToReview.jsx`, `ProjectWorkspace.jsx`,
-  `SkillsProfile.jsx`, `SubmissionFeedback.jsx`.
-- `/quiz/:assessmentId` has no UI link.
-- The `payments` table is unused.
-- Google Meet/Calendar automation is not enabled.
+- Dead page files: `ProjectWorkspace.jsx`, `SkillsProfile.jsx`, and the
+  unrouted `LabsToReview.jsx`/`SubmissionFeedback.jsx` flows.
+- There is no separate internal-staff role; Instructor and Administrator share
+  the "staff" access path.
+- Google Meet/Calendar automation is not enabled; meeting links are stored
+  manually.
+- Several lists are client-limited without pagination (notifications 50,
+  audit log 300), and some clickable rows lack keyboard semantics.
+- The legacy Laravel controllers for labs, submissions, placements,
+  certifications and reports are unrouted and inconsistent with the current
+  token auth; do not expose them without a dedicated authorization pass.
 
 ### Quality-of-life features added
 
@@ -1013,12 +1046,22 @@ Never commit `.env` files, JWTs, or database passwords.
 
 ## 14b. Pre-launch security decisions
 
-These are launch-gate decisions, not code changes:
+Decided:
+
+- **Identity:** Supabase Auth only. The Laravel token store is legacy and is
+  not synchronised or deployed.
+- **Media:** private Storage buckets with short-lived signed URLs (update 20).
+  Do not make media buckets public again.
+
+Still required before launch:
 
 - **Launch type:** controlled cohort vs public. Public requires HttpOnly
   cookies, shorter token TTL, and the date moves if not done.
+- **Real mail delivery and staff MFA** in Supabase Auth.
 - **Partner at launch:** Student + Instructor + Administrator first; Partner
   only if Phase 2 verification passes.
 - **Demo credentials:** the shared `BlueSpace2026!` password must be changed or
   removed before any external account can log in.
 - **GitHub PAT:** the exposed PAT must be revoked before launch.
+- **Migrations:** apply updates 14–20 to the hosted Supabase project and deploy
+  the tracked `auth-handler` and `email-service` functions.

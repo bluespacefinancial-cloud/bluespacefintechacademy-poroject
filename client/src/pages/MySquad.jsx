@@ -209,7 +209,7 @@ export default function MySquad() {
               {members.length} Fellows
             </Badge>
             {activeSprint && (
-              <Badge variant="outline" className="text-xs border-emerald-200 text-emerald-700 font-medium">
+              <Badge variant="outline" className="text-xs border-slate-200 text-slate-700 font-medium">
                 Active Sprint {activeSprint.sprint_number}
               </Badge>
             )}
@@ -225,8 +225,8 @@ export default function MySquad() {
         </div>
       )}
       {message && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-800 flex items-start gap-2">
-          <CheckCircle size={15} className="shrink-0 mt-0.5 text-emerald-600" />
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-800 flex items-start gap-2">
+          <CheckCircle size={15} className="shrink-0 mt-0.5 text-slate-600" />
           <span>{message}</span>
         </div>
       )}
@@ -313,7 +313,7 @@ export default function MySquad() {
                             variant="outline"
                             className={`text-[10px] capitalize font-medium ${
                               sprint.status === 'active'
-                                ? 'text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-900/60'
+                                ? 'text-slate-700 dark:text-slate-400 border-slate-200 dark:border-slate-900/60'
                                 : sprint.status === 'completed'
                                 ? 'text-gray-600 dark:text-gray-400 border-gray-200 dark:border-gray-700'
                                 : 'text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
@@ -460,12 +460,12 @@ export default function MySquad() {
                                 </div>
                                 <div className="flex items-center gap-2">
                                   {item.score !== null ? (
-                                    <span className="text-xs font-bold px-2 py-0.5 rounded text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/60 flex items-center gap-1">
+                                    <span className="text-xs font-bold px-2 py-0.5 rounded text-slate-700 dark:text-slate-400 border border-slate-200 dark:border-slate-900/60 flex items-center gap-1">
                                       <CheckCircle size={12} />
                                       {item.score}/100
                                     </span>
                                   ) : (
-                                    <Badge variant="outline" className="text-[10px] capitalize text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-900/60">
+                                    <Badge variant="outline" className="text-[10px] capitalize text-slate-700 dark:text-slate-400 border-slate-200 dark:border-slate-900/60">
                                       {item.status || 'Under Review'}
                                     </Badge>
                                   )}
@@ -553,7 +553,7 @@ export default function MySquad() {
                             {member.users?.name || 'Fellow'}
                           </p>
                           {isLead && (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded text-amber-800 dark:text-amber-400 border border-amber-200 dark:border-amber-900/60">
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded text-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-900/60">
                               Squad Lead
                             </span>
                           )}
@@ -598,7 +598,7 @@ export default function MySquad() {
                 </div>
                 <div className="flex justify-between items-center py-1 border-b border-gray-100">
                   <span className="text-gray-500">Status</span>
-                  <Badge variant="outline" className="text-[10px] text-emerald-700 border-emerald-200">
+                  <Badge variant="outline" className="text-[10px] text-slate-700 border-slate-200">
                     {members.length > 0 ? 'Active' : 'Forming'}
                   </Badge>
                 </div>

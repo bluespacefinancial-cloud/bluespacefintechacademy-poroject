@@ -11,7 +11,7 @@ BEGIN;
 
 ALTER TABLE public.partner_course_lessons
   ADD COLUMN IF NOT EXISTS type character varying(20) DEFAULT 'video' NOT NULL,
-  ADD COLUMN IF NOT EXISTS media_provider character varying(50) DEFAULT 'auto',
+  ADD COLUMN IF NOT EXISTS media_provider character varying(20) DEFAULT 'auto',
   ADD COLUMN IF NOT EXISTS audio_url character varying(500),
   ADD COLUMN IF NOT EXISTS thumbnail_url character varying(500),
   ADD COLUMN IF NOT EXISTS caption_url character varying(500),
@@ -33,14 +33,15 @@ UPDATE public.partner_course_lessons
    SET type = 'video',
        media_provider = CASE
          WHEN video_url ILIKE '%youtube%' OR video_url ILIKE '%youtu.be%' THEN 'youtube'
-         WHEN video_url ILIKE '%vimeo%' THEN 'vimeo'
+         WHEN video_url ILIKE '%vimeo%' THEN 'self'
          WHEN video_url IS NOT NULL AND video_url <> '' THEN 'self'
          ELSE 'none'
        END
  WHERE type IS NULL OR type = 'video';
 
 -- Grant column permissions to standard roles
-GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.partner_course_lessons TO anon, authenticated, service_role;
+-- Course content is internal; anon access is revoked in update 20.
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.partner_course_lessons TO authenticated, service_role;
 
 -- ---------------------------------------------------------------------------
 -- 2. Enhanced current_partner_id() lookup
@@ -65,13 +66,19 @@ GRANT EXECUTE ON FUNCTION public.current_partner_id() TO anon, authenticated, se
 -- ---------------------------------------------------------------------------
 -- 3. Storage buckets for media, videos, audio, thumbnails, and captions
 -- ---------------------------------------------------------------------------
+-- Private buckets: the client requests short-lived signed URLs. Supabase
+-- Storage is optional in the standalone PostgREST stack, so skip when absent.
+
+DO $$
+BEGIN
+IF to_regclass('storage.buckets') IS NOT NULL THEN
 
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES
   (
     'media',
     'media',
-    true,
+    false,
     524288000, -- 500 MB
     ARRAY[
       'video/mp4', 'video/webm', 'video/ogg', 'video/quicktime',
@@ -83,7 +90,7 @@ VALUES
   (
     'videos',
     'videos',
-    true,
+    false,
     524288000, -- 500 MB
     ARRAY[
       'video/mp4', 'video/webm', 'video/ogg', 'video/quicktime',
@@ -93,26 +100,26 @@ VALUES
   (
     'audio',
     'audio',
-    true,
+    false,
     104857600, -- 100 MB
     ARRAY['audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/aac', 'audio/mp4']
   ),
   (
     'thumbnails',
     'thumbnails',
-    true,
+    false,
     10485760, -- 10 MB
     ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml']
   ),
   (
     'captions',
     'captions',
-    true,
+    false,
     5242880, -- 5 MB
     ARRAY['text/vtt', 'text/srt', 'text/plain']
   )
 ON CONFLICT (id) DO UPDATE SET
-  public = true,
+  public = false,
   file_size_limit = EXCLUDED.file_size_limit,
   allowed_mime_types = EXCLUDED.allowed_mime_types;
 
@@ -121,9 +128,12 @@ ON CONFLICT (id) DO UPDATE SET
 -- ---------------------------------------------------------------------------
 
 DROP POLICY IF EXISTS "Media is publicly readable" ON storage.objects;
-CREATE POLICY "Media is publicly readable"
-  ON storage.objects FOR SELECT
-  USING (bucket_id = 'media');
+CREATE POLICY "Course media is readable by academy members"
+  ON storage.objects FOR SELECT TO authenticated
+  USING (
+    bucket_id IN ('media','videos','audio','thumbnails','captions')
+    AND public.current_profile_id() IS NOT NULL
+  );
 
 DROP POLICY IF EXISTS "Authenticated users can upload media" ON storage.objects;
 CREATE POLICY "Authenticated users can upload media"
@@ -159,5 +169,8 @@ CREATE POLICY "Administrators can manage all media objects"
   WITH CHECK (
     (public.current_profile_role())::text = 'Administrator'
   );
+
+END IF;
+END $$;
 
 COMMIT;

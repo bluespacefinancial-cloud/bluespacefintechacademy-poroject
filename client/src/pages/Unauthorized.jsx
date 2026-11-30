@@ -12,7 +12,7 @@ export default function Unauthorized() {
     <div className="flex min-h-[60vh] items-center justify-center py-12">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <AlertCircle className="mx-auto h-8 w-8 text-amber-500 mb-3" />
+          <AlertCircle className="mx-auto h-8 w-8 text-slate-500 mb-3" />
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Unauthorized</h1>
           <CardDescription>
             You do not have permission to access this page. Your role ({user?.type}) is not

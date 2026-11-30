@@ -344,13 +344,13 @@ function ExecutiveSignature({ variant = 1 }) {
  * Professional World-Class Certificate
  */
 export default function ProfessionalCertificate({
-  fellowName = 'Emmanuel Johnson',
-  studentId = 'BS-2026-0042',
+  fellowName = 'BlueSPACE Fellow',
+  studentId = 'Not recorded',
   track = 'FinCore',
   certificateTitle,
-  cohortName = 'Cohort 1 - December 2026',
-  certificateNumber = 'BSA-2026-000042',
-  verificationToken = 'a0000000-0000-0000-0000-000000000001',
+  cohortName = 'Not recorded',
+  certificateNumber = '—',
+  verificationToken = '',
   issuedAt,
   partnerName,
   partnerLogoUrl,
@@ -396,17 +396,18 @@ export default function ProfessionalCertificate({
         day: 'numeric',
       })
 
-  const verificationUrl =
-    typeof window !== 'undefined'
+  const verificationUrl = verificationToken
+    ? typeof window !== 'undefined'
       ? `${window.location.origin}/verify-certificate/${verificationToken}`
       : `https://academy.bluespacefinancial.com/verify-certificate/${verificationToken}`
+    : ''
 
   const handlePrint = () => {
     window.print()
   }
 
   const handleCopyLink = () => {
-    if (navigator?.clipboard?.writeText) {
+    if (verificationUrl && navigator?.clipboard?.writeText) {
       navigator.clipboard.writeText(verificationUrl)
       setCopied(true)
       setTimeout(() => setCopied(false), 2500)
@@ -432,12 +433,13 @@ export default function ProfessionalCertificate({
             <Button
               variant="outline"
               size="sm"
+              disabled={!verificationUrl}
               onClick={handleCopyLink}
               className="text-xs font-medium border-gray-200 hover:bg-gray-50 cursor-pointer"
             >
               {copied ? (
                 <>
-                  <Check size={13} className="mr-1.5 text-emerald-600" />
+                  <Check size={13} className="mr-1.5 text-slate-600" />
                   Copied Link!
                 </>
               ) : (
@@ -548,9 +550,9 @@ export default function ProfessionalCertificate({
 
           {/* Delicate Hairline Flourish with Center Diamond Pip */}
           <div className="flex items-center justify-center gap-2 max-w-xs sm:max-w-md mx-auto my-1">
-            <div className="h-[1.5px] flex-1 bg-gradient-to-r from-transparent via-[#0000ff] to-transparent" />
+            <div className="h-[1.5px] flex-1 bg-slate-900   " />
             <div className="w-2.5 h-2.5 rotate-45 border-2 border-[#0000ff] bg-white shadow-xs" />
-            <div className="h-[1.5px] flex-1 bg-gradient-to-r from-transparent via-[#0000ff] to-transparent" />
+            <div className="h-[1.5px] flex-1 bg-slate-900   " />
           </div>
 
           {/* Fellow Identification & Cohort */}
@@ -570,14 +572,14 @@ export default function ProfessionalCertificate({
           {/* Classical Engraved Specialization Track (No software pill badge) */}
           <div className="pt-2 space-y-1">
             <div className="flex items-center justify-center gap-3 max-w-md mx-auto">
-              <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-[#0000ff]/60 to-[#0000ff]" />
+              <div className="h-[1px] flex-1 bg-slate-900   " />
               <span
                 className="text-[10px] tracking-[0.28em] uppercase text-[#0000ff] font-bold"
                 style={{ fontFamily: "'Cinzel', serif" }}
               >
                 Specialization Track
               </span>
-              <div className="h-[1px] flex-1 bg-gradient-to-l from-transparent via-[#0000ff]/60 to-[#0000ff]" />
+              <div className="h-[1px] flex-1 bg-slate-900   " />
             </div>
 
             <h3
@@ -634,7 +636,11 @@ export default function ProfessionalCertificate({
           <div className="pt-3 border-t border-gray-200/90 flex items-center justify-between text-xs">
             {/* Left: QR Code & Serial Number */}
             <div className="flex items-center gap-3">
-              <CertificateQRCode value={verificationUrl} size={48} />
+              {verificationUrl ? (
+                <CertificateQRCode value={verificationUrl} size={48} />
+              ) : (
+                <div className="h-12 w-12 rounded border border-dashed border-gray-300" aria-label="Verification code not available" />
+              )}
               <div className="text-left">
                 <span className="text-[9.5px] font-mono text-gray-400 uppercase tracking-wider block">
                   Serial Number

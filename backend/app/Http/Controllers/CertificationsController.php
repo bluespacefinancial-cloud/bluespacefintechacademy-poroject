@@ -5,11 +5,16 @@ namespace App\Http\Controllers;
 use App\Models\Certification;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Symfony\Component\Process\Process;
 
+/**
+ * Legacy certification controller, retained for reference but not routed.
+ * Issuance is now gated by the capstone review trigger in Supabase.
+ */
 class CertificationsController extends Controller
 {
     public function index(Request $request)
@@ -80,9 +85,16 @@ class CertificationsController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(Request $request): JsonResponse
     {
+        $user = $request->user();
+
+        if (! $user || $user->type !== 'Administrator') {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
         $validator = Validator::make($request->all(), [
+            'user_id' => 'required|exists:users,id',
             'title' => 'required|string|max:200',
             'type' => 'required|string|max:50',
             'issued_at' => 'required|date',
@@ -93,10 +105,9 @@ class CertificationsController extends Controller
             return response()->json(['errors' => $validator->errors()], 422);
         }
 
-        $certification = Certification::create([
-            'user_id' => $request->user()->id,
-            ...$request->all(),
-        ]);
+        $certification = Certification::create($request->only([
+            'user_id', 'title', 'type', 'issued_at', 'certificate_url',
+        ]));
 
         return response()->json(['message' => 'Certification created', 'certification' => $certification], 201);
     }

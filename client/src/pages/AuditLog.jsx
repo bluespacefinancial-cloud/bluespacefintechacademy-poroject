@@ -172,7 +172,7 @@ export default function AuditLog() {
             <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Warnings</p>
             <p className="mt-1 flex items-center gap-2 text-2xl font-bold text-gray-900">
               {warningCount}
-              {warningCount > 0 && <AlertTriangle size={18} className="text-amber-600" />}
+              {warningCount > 0 && <AlertTriangle size={18} className="text-slate-600" />}
             </p>
             <p className="mt-0.5 text-[11px] text-gray-500">Deletes, role and status changes</p>
           </CardContent>

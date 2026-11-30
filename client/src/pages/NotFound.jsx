@@ -10,7 +10,7 @@ export default function NotFound() {
     <div className="flex min-h-[60vh] items-center justify-center py-12">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <AlertCircle className="mx-auto h-8 w-8 text-amber-500 mb-3" />
+          <AlertCircle className="mx-auto h-8 w-8 text-slate-500 mb-3" />
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Page not found</h1>
           <CardDescription>
             The page you requested doesn&rsquo;t exist or may have moved.

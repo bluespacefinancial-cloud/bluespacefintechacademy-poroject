@@ -34,7 +34,7 @@ export function DarkModeToggle({ className }) {
           isDarkMode ? 'opacity-100' : 'opacity-50',
         )}
       >
-        <Sun size={11} className="text-amber-600 dark:text-amber-300" />
+        <Sun size={11} className="text-slate-600 dark:text-slate-300" />
       </span>
 
       <span

@@ -31,6 +31,9 @@ export default function AppLayout() {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
         setSearchOpen((open) => !open)
+      } else if (event.key === '?' && !isTyping) {
+        event.preventDefault()
+        setShortcutsOpen(true)
       } else if (event.key === '/' && !isTyping) {
         event.preventDefault()
         setSearchOpen(true)
@@ -67,21 +70,6 @@ export default function AppLayout() {
       cancelled = true
     }
   }, [user?.id])
-
-  // Keyboard listeners: Ctrl+K / Cmd+K for global search, Shift+? for shortcuts
-  useEffect(() => {
-    const onKeyDown = (event) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault()
-        setSearchOpen((prev) => !prev)
-      } else if (event.shiftKey && event.key === '/') {
-        event.preventDefault()
-        setShortcutsOpen(true)
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
 
   if (!user) return <Navigate to="/login" />
 

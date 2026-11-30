@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Badge } from '../components/ui/badge'
 import { Input } from '../components/ui/input'
 import { api } from '../lib/backend'
+import { curriculumForTrack } from '../lib/academyFlow'
 import { getCurrentProfile } from '../lib/profile'
 import { Breadcrumb } from '../components/ui/breadcrumb'
 
@@ -24,17 +25,17 @@ export default function CapstoneSubmission() {
         const profile = await getCurrentProfile()
         const { data: enrolment, error: enrolmentError } = await api
           .from('enrolments')
-          .select('cohort_id')
+          .select('cohort_id, track')
           .eq('user_id', profile.id)
-          .in('status', ['enrolled', 'active'])
+          .in('status', ['enrolled', 'active', 'completed'])
           .order('created_at', { ascending: false })
           .limit(1)
           .maybeSingle()
         if (enrolmentError) throw enrolmentError
         if (!enrolment) return
-        const { data: assessments, error: assessmentError } = await api.from('assessments').select('*, modules!inner(cohort_id)').eq('type', 'capstone').eq('modules.cohort_id', enrolment.cohort_id).order('created_at', { ascending: false }).limit(1)
+        const { data: assessments, error: assessmentError } = await api.from('assessments').select('*, modules!inner(cohort_id, track)').eq('type', 'capstone').eq('is_published', true).eq('modules.cohort_id', enrolment.cohort_id).order('created_at', { ascending: false })
         if (assessmentError) throw assessmentError
-        const current = assessments?.[0]
+        const current = assessments?.find((row) => curriculumForTrack([{ ...row.modules, id: row.module_id }], enrolment.track).length > 0)
         setAssessment(current || null)
         if (current) {
           const { data, error: submissionError } = await api.from('submissions').select('*').eq('user_id', profile.id).eq('assessment_id', current.id).order('created_at', { ascending: false })
@@ -48,14 +49,16 @@ export default function CapstoneSubmission() {
 
   const submit = async (event) => {
     event.preventDefault()
-    if (!assessment || !repoUrl) return
+    if (!assessment || !repoUrl || ['submitted', 'passed', 'graded'].includes(submissions[0]?.status)) return
     setSaving(true); setError(''); setMessage('')
-    const profile = await getCurrentProfile()
-    const contentUrl = `${repoUrl}\n${notes}`
-    const { data, error: submitError } = await api.from('submissions').insert({ user_id: profile.id, assessment_id: assessment.id, content_url: contentUrl, status: 'submitted', submitted_at: new Date().toISOString() }).select().single()
-    if (submitError) setError(submitError.message)
-    else { setSubmissions((current) => [data, ...current]); setMessage('Capstone submitted for review.'); setRepoUrl(''); setNotes('') }
-    setSaving(false)
+    try {
+      const profile = await getCurrentProfile()
+      const contentUrl = `${repoUrl}\n${notes}`
+      const { data, error: submitError } = await api.from('submissions').insert({ user_id: profile.id, assessment_id: assessment.id, content_url: contentUrl, status: 'submitted', submitted_at: new Date().toISOString() }).select().single()
+      if (submitError) throw submitError
+      setSubmissions((current) => [data, ...current]); setMessage('Capstone submitted for review.'); setRepoUrl(''); setNotes('')
+    } catch (submitError) { setError(submitError.message || 'Unable to submit your capstone') }
+    finally { setSaving(false) }
   }
 
   const latest = submissions[0]
@@ -78,7 +81,7 @@ export default function CapstoneSubmission() {
         </p>
       )}
       {message && (
-        <p className="mb-4 rounded-md bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/50 p-3 text-sm text-emerald-700 dark:text-emerald-400">
+        <p className="mb-4 rounded-md bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-900/50 p-3 text-sm text-slate-700 dark:text-slate-400">
           {message}
         </p>
       )}
@@ -101,6 +104,7 @@ export default function CapstoneSubmission() {
             </CardHeader>
             <CardContent>
               <form onSubmit={submit} className="space-y-4">
+                <p className="text-sm text-muted-foreground">Submit once your evidence is ready. Submitted work stays locked while the panel reviews it. If revisions are requested, submit an updated version.</p>
                 <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">
                   Repository URL
                   <Input
@@ -122,8 +126,8 @@ export default function CapstoneSubmission() {
                     placeholder="Key architectural choices, deployment links, or notes for the faculty panel."
                   />
                 </label>
-                <Button type="submit" disabled={saving || latest?.status === 'submitted'}>
-                  {saving ? 'Submitting...' : latest?.status === 'submitted' ? 'Submitted' : 'Submit for review'}
+                <Button type="submit" disabled={saving || ['submitted', 'passed', 'graded'].includes(latest?.status)}>
+                  {saving ? 'Submitting...' : ['submitted', 'passed', 'graded'].includes(latest?.status) ? 'Submitted for review' : 'Submit for review'}
                 </Button>
               </form>
             </CardContent>
@@ -135,7 +139,7 @@ export default function CapstoneSubmission() {
             </CardHeader>
             <CardContent className="space-y-4 text-xs text-gray-500 dark:text-gray-400">
               <p className="flex items-center gap-2">
-                <CheckCircle size={15} className="text-emerald-600 shrink-0" />
+                <CheckCircle size={15} className="text-slate-600 shrink-0" />
                 <span>Panel review follows submission.</span>
               </p>
               <p className="flex items-center gap-2">
@@ -143,7 +147,7 @@ export default function CapstoneSubmission() {
                 <span>Skills profile supports placement.</span>
               </p>
               <p className="flex items-center gap-2">
-                <Award size={15} className="text-amber-600 shrink-0" />
+                <Award size={15} className="text-slate-600 shrink-0" />
                 <span>Certificate follows approval.</span>
               </p>
               <p className="flex items-center gap-2">

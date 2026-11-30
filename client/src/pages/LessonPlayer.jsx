@@ -43,22 +43,12 @@ export default function LessonPlayer() {
       const profile = await getCurrentProfile()
 
       // Fetch sibling lessons, progress for all module lessons, and attached lab
-      const [siblingResult, progressResult, labResult] = await Promise.all([
+      const [siblingResult, labResult] = await Promise.all([
         api
           .from('lessons')
           .select('id, title, order_index, duration_minutes, type')
           .eq('module_id', data.module_id)
           .order('order_index', { ascending: true }),
-        profile
-          ? api
-              .from('lesson_progress')
-              .select('lesson_id, is_completed')
-              .eq('user_id', profile.id)
-              .in(
-                'lesson_id',
-                moduleLessons.length > 0 ? moduleLessons.map((l) => l.id) : [data.id]
-              )
-          : Promise.resolve({ data: [] }),
         api
           .from('labs')
           .select('id, title, max_score, due_date')
@@ -66,6 +56,12 @@ export default function LessonPlayer() {
           .maybeSingle(),
       ])
 
+      if (siblingResult.error) throw siblingResult.error
+      if (labResult.error) throw labResult.error
+      const progressResult = profile && siblingResult.data?.length
+        ? await api.from('lesson_progress').select('lesson_id, is_completed').eq('user_id', profile.id).in('lesson_id', siblingResult.data.map((row) => row.id))
+        : { data: [], error: null }
+      if (progressResult.error) throw progressResult.error
       const progressMap = {}
       progressResult.data?.forEach((p) => {
         progressMap[p.lesson_id] = p
@@ -357,7 +353,7 @@ export default function LessonPlayer() {
                   size="sm"
                   onClick={() => markCompleteAndNavigate(null)}
                   disabled={savingProgress}
-                  className="bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-semibold"
+                  className="bg-slate-600 text-white hover:bg-slate-700 text-xs font-semibold"
                 >
                   <CheckCircle2 size={14} className="mr-1.5" />
                   {isPreview ? 'Back to module' : 'Finish Module'}

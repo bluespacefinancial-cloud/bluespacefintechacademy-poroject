@@ -79,7 +79,10 @@ final class AuthStore
         return self::service(function () use ($tokenHash) {
             $row = DB::table('auth_tokens')->where('token_hash', $tokenHash)->first();
 
-            if (! $row || strtotime((string) $row->expires_at) <= time()) {
+            $idleMinutes = (int) config('services.lms.idle_timeout_minutes', 30);
+            $lastActivity = $row ? ($row->last_used_at ?: $row->created_at) : null;
+            if (! $row || strtotime((string) $row->expires_at) <= now()->getTimestamp()
+                || ($idleMinutes > 0 && strtotime((string) $lastActivity) <= now()->getTimestamp() - $idleMinutes * 60)) {
                 return null;
             }
 

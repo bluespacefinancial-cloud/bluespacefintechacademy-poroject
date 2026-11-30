@@ -7,6 +7,7 @@ import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card'
 import AuthSplitLayout from '../components/auth/AuthSplitLayout'
+import { passwordError } from '../lib/authPolicy'
 import { AUTH_ARTWORK } from '../components/auth/artwork'
 
 const LOGIN_PATHS = ['/student-login', '/instructor-login', '/partner-login', '/admin-login']
@@ -44,8 +45,8 @@ export default function ResetPassword() {
 
   const submit = async (event) => {
     event.preventDefault()
-    if (password.length < 8) {
-      toast.error('Use a password with at least 8 characters')
+    if (passwordError(password)) {
+      toast.error(passwordError(password))
       return
     }
     if (password !== confirmPassword) {

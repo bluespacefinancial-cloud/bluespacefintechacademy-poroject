@@ -39,13 +39,13 @@ export default function PanelReview() {
     if (assessmentError) throw assessmentError
     const userMap = new Map((users || []).map((user) => [user.id, user]))
     const assessmentMap = new Map((assessments || []).map((assessment) => [assessment.id, assessment.title]))
-    setSubmissions((data || []).map((item) => ({ ...item, fellow: userMap.get(item.user_id), title: assessmentMap.get(item.assessment_id) || 'Assessment submission' })))
+    setSubmissions((data || []).filter((item) => assessmentMap.has(item.assessment_id)).map((item) => ({ ...item, fellow: userMap.get(item.user_id), title: assessmentMap.get(item.assessment_id) || 'Assessment submission' })))
   }
   useEffect(() => { load().catch((loadError) => setError(loadError.message || 'Unable to load reviews')).finally(() => setLoading(false)) }, [])
 
   const choose = (submission) => { setSelected(submission); setScore(submission.score ?? ''); setFeedback(submission.feedback || '') }
   const save = async (status) => {
-    if (!selected || score === '') { setError('Enter a score before saving the review'); return }
+    if (!selected || score === '' || !Number.isFinite(Number(score)) || Number(score) < 0 || Number(score) > 100) { setError('Enter a score before saving the review'); return }
     const { data, error: updateError } = await api.from('submissions').update({ score: Number(score), feedback: feedback.trim() || null, status, graded_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('id', selected.id).select().single()
     if (updateError) { setError(updateError.message); return }
     setSubmissions((current) => current.map((item) => item.id === selected.id ? { ...item, ...data } : item)); setSelected({ ...selected, ...data })
@@ -100,7 +100,7 @@ export default function PanelReview() {
         <p className="text-sm text-gray-500 dark:text-gray-400">Review live capstone submissions and record certification decisions.</p>
       </div>
       {error && <p className="mb-4 rounded-md bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 p-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
-      {issued && <p className="mb-4 rounded-md bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/50 p-3 text-sm text-emerald-700 dark:text-emerald-300">Certificate issued and available for verification.</p>}
+      {issued && <p className="mb-4 rounded-md bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-900/50 p-3 text-sm text-slate-700 dark:text-slate-300">Certificate issued and available for verification.</p>}
       <div className="mb-5 flex gap-3">
         <Input placeholder="Search fellow or assessment" value={search} onChange={(event) => setSearch(event.target.value)} />
         <Select value={filter} onValueChange={setFilter}>

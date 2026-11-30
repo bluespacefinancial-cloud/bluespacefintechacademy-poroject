@@ -133,7 +133,7 @@ export default function InstructorAssignments() {
           </CardContent>
         </Card>
       </div>
-      {!loading && !instructors.length && <p className="mt-6 rounded-md bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/50 p-3 text-sm text-amber-800 dark:text-amber-300">No instructor profiles are available to assign.</p>}
+      {!loading && !instructors.length && <p className="mt-6 rounded-md bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-900/50 p-3 text-sm text-slate-800 dark:text-slate-300">No instructor profiles are available to assign.</p>}
     </div>
   )
 }

@@ -16,12 +16,11 @@ import { Button } from '../components/ui/button'
 import DashboardHeader from '../components/dashboard/DashboardHeader'
 import { api } from '../lib/backend'
 import { useAuth } from '../context/AuthContext'
-import { AchievementBadge } from '../components/ui/achievement-badge'
 
 const DOMAIN_COLORS = {
   FaaS: { text: 'text-brand-700', border: 'border-brand-200', fill: 'bg-brand-600' },
-  FinCore: { text: 'text-emerald-700', border: 'border-emerald-200', fill: 'bg-emerald-600' },
-  FinOps: { text: 'text-amber-700', border: 'border-amber-200', fill: 'bg-amber-600' },
+  FinCore: { text: 'text-slate-700', border: 'border-slate-200', fill: 'bg-slate-600' },
+  FinOps: { text: 'text-slate-700', border: 'border-slate-200', fill: 'bg-slate-600' },
   FinInfra: { text: 'text-slate-700', border: 'border-slate-200', fill: 'bg-slate-600' },
   FinFra: { text: 'text-slate-700', border: 'border-slate-200', fill: 'bg-slate-600' },
   General: { text: 'text-gray-700', border: 'border-gray-200', fill: 'bg-gray-600' },
@@ -68,8 +67,8 @@ export default function Progress() {
       if (!cohortIds.length) {
         setStatCards([
           { label: 'Overall Completion', value: '0%', icon: BarChart3, bg: 'bg-brand-50 text-brand-700 border-brand-100' },
-          { label: 'Attendance', value: '0%', icon: Clock, bg: 'bg-emerald-50 text-emerald-700 border-emerald-100' },
-          { label: 'Labs Complete', value: '0/0', icon: FileText, bg: 'bg-amber-50 text-amber-700 border-amber-100' },
+          { label: 'Attendance', value: '0%', icon: Clock, bg: 'bg-slate-50 text-slate-700 border-slate-100' },
+          { label: 'Labs Complete', value: '0/0', icon: FileText, bg: 'bg-slate-50 text-slate-700 border-slate-100' },
           { label: 'Current Grade', value: 'N/A', icon: Award, bg: 'bg-slate-50 text-slate-700 border-slate-100' },
         ])
         setLoading(false)
@@ -85,8 +84,8 @@ export default function Progress() {
       if (!moduleIds.length) {
         setStatCards([
           { label: 'Overall Completion', value: '0%', icon: BarChart3, bg: 'bg-brand-50 text-brand-700 border-brand-100' },
-          { label: 'Attendance', value: '0%', icon: Clock, bg: 'bg-emerald-50 text-emerald-700 border-emerald-100' },
-          { label: 'Labs Complete', value: '0/0', icon: FileText, bg: 'bg-amber-50 text-amber-700 border-amber-100' },
+          { label: 'Attendance', value: '0%', icon: Clock, bg: 'bg-slate-50 text-slate-700 border-slate-100' },
+          { label: 'Labs Complete', value: '0/0', icon: FileText, bg: 'bg-slate-50 text-slate-700 border-slate-100' },
           { label: 'Current Grade', value: 'N/A', icon: Award, bg: 'bg-slate-50 text-slate-700 border-slate-100' },
         ])
         setLoading(false)
@@ -194,13 +193,13 @@ export default function Progress() {
           label: 'Class Attendance',
           value: `${attendanceRate}%`,
           icon: Clock,
-          bg: 'bg-emerald-50 text-emerald-700 border-emerald-100',
+          bg: 'bg-slate-50 text-slate-700 border-slate-100',
         },
         {
           label: 'Lessons Completed',
           value: `${completedLessons}/${totalLessons}`,
           icon: FileText,
-          bg: 'bg-amber-50 text-amber-700 border-amber-100',
+          bg: 'bg-slate-50 text-slate-700 border-slate-100',
         },
         {
           label: 'Average Grade',
@@ -290,71 +289,12 @@ export default function Progress() {
                 </CardDescription>
               </div>
             </div>
-            <Badge variant="solidBlue" className="text-xs">
-              4 of 6 Earned
-            </Badge>
           </div>
         </CardHeader>
         <CardContent className="p-5">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            {[
-              {
-                id: 'p-ach-1',
-                name: 'First Ledger Lab',
-                trigger: 'metric',
-                achievedAt: '2026-11-01T10:00:00Z',
-                progress: 100,
-                rarity: 88,
-              },
-              {
-                id: 'p-ach-2',
-                name: 'Idempotency Specialist',
-                trigger: 'metric',
-                achievedAt: '2026-11-03T14:30:00Z',
-                progress: 100,
-                rarity: 42,
-              },
-              {
-                id: 'p-ach-3',
-                name: 'Live Masterclass Streak',
-                trigger: 'streak',
-                achievedAt: '2026-11-05T18:00:00Z',
-                progress: 100,
-                rarity: 28,
-              },
-              {
-                id: 'p-ach-4',
-                name: 'TrustNet Rails Certified',
-                trigger: 'api',
-                achievedAt: '2026-11-06T11:20:00Z',
-                progress: 100,
-                rarity: 18,
-              },
-              {
-                id: 'p-ach-5',
-                name: 'Samsub AML Engine Builder',
-                trigger: 'metric',
-                achievedAt: null,
-                progress: 60,
-                rarity: 12,
-              },
-              {
-                id: 'p-ach-6',
-                name: 'Capstone Finalist',
-                trigger: 'metric',
-                achievedAt: null,
-                progress: 30,
-                rarity: 6,
-              },
-            ].map((ach) => (
-              <AchievementBadge
-                key={ach.id}
-                achievement={ach}
-                badgeSize="sm"
-                className="bg-card border-gray-200 dark:border-gray-800 shadow-sm hover:border-deep-600/40 dark:hover:border-deep-500/50 hover:shadow-md transition-all text-center py-3.5 px-2"
-              />
-            ))}
-          </div>
+          <p className="text-xs text-muted-foreground">
+            Badges will appear here once the academy publishes achievements for your cohort.
+          </p>
         </CardContent>
       </Card>
 
@@ -453,7 +393,7 @@ export default function Progress() {
                       isActive
                         ? 'border-deep-600 dark:border-deep-500 bg-deep-50/30 dark:bg-deep-950/30'
                         : isCompleted
-                        ? 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/20 dark:bg-emerald-950/20'
+                        ? 'border-slate-200 dark:border-slate-900/60 bg-slate-50/20 dark:bg-slate-950/20'
                         : 'border-gray-200/90 dark:border-gray-800 bg-card'
                     }`}
                   >
@@ -462,7 +402,7 @@ export default function Progress() {
                         <div
                           className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold ${
                             isCompleted
-                              ? 'bg-emerald-600 text-white'
+                              ? 'bg-slate-600 text-white'
                               : isActive
                               ? 'bg-deep-600 text-white'
                               : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400'
@@ -476,7 +416,7 @@ export default function Progress() {
                         variant="outline"
                         className={`text-[10px] capitalize font-medium ${
                           isCompleted
-                            ? 'text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-900/60'
+                            ? 'text-slate-700 dark:text-slate-400 border-slate-200 dark:border-slate-900/60'
                             : isActive
                             ? 'text-deep-700 dark:text-deep-400 border-deep-200 dark:border-deep-900/60'
                             : 'text-gray-500 dark:text-gray-400 border-gray-200 dark:border-gray-800'

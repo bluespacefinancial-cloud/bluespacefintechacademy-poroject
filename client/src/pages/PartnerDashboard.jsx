@@ -18,6 +18,7 @@ import { api } from '../lib/backend'
 import WelcomeGuide from '../components/WelcomeGuide'
 import DashboardHeader from '../components/dashboard/DashboardHeader'
 import MetricCard from '../components/dashboard/MetricCard'
+import WorkQueue from '../components/dashboard/WorkQueue'
 import { EmptyState } from '../components/ui/empty-state'
 
 const emptyData = {
@@ -41,7 +42,10 @@ export default function PartnerDashboard({ user }) {
       try {
         const profile = await getCurrentProfile()
         if (!profile) throw new Error('Your partner profile could not be found')
-        if (!profile.partner_id) throw new Error('Your account is not linked to a partner organisation')
+        if (!profile.partner_id) {
+          if (!cancelled) setData({ ...emptyData, profile })
+          return
+        }
 
         const courseResult = await api
           .from('partner_courses')
@@ -106,6 +110,13 @@ export default function PartnerDashboard({ user }) {
     )
   }
 
+  if (!data.profile?.partner_id) return (
+    <div className="space-y-6">
+      <DashboardHeader title="Partner workspace" subtitle={`Welcome, ${data.profile?.name || user?.name || 'Partner'}. Your academy access is approved.`} />
+      <Card><CardContent className="p-6 sm:p-8"><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Your next step</p><h2 className="mt-3 text-xl font-bold text-foreground">Your organisation setup is next</h2><p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">An academy administrator needs to link your account to an organisation before you can create courses. Contact the academy team to complete this assignment.</p><Button asChild variant="outline" className="mt-5"><Link to="/profile-settings">Review your profile</Link></Button></CardContent></Card>
+    </div>
+  )
+
   const recentCourses = data.courses.slice(0, 5)
 
   return (
@@ -128,6 +139,12 @@ export default function PartnerDashboard({ user }) {
       />
 
       {/* Metrics Row */}
+      <WorkQueue description="Prepare content, submit it for academy review and track published learning." items={[
+        { to: '/partner-courses', label: 'Drafts & requested revisions', detail: 'Complete lessons and assets before submitting for review.', count: data.drafts + data.courses.filter((course) => course.status === 'changes_requested').length, unit: 'to prepare' },
+        { to: '/partner-courses', label: 'Track academy review', detail: 'Check review status and respond to requested changes.', count: data.submitted, unit: 'in review' },
+        { to: '/partner-organisation', label: 'Maintain your organisation', detail: 'Keep your organisation profile and contact information current.' },
+      ]} />
+
       <div data-tour="partner-metrics" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <MetricCard
           label="Your courses"

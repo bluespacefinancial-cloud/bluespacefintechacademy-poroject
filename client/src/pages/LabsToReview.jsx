@@ -30,8 +30,8 @@ const SUBMISSION_LABELS = {
 
 const DOMAIN_COLORS = {
   FaaS: 'bg-deep-600 text-white font-semibold border-transparent',
-  FinCore: 'bg-emerald-600 text-white font-semibold border-transparent',
-  FinOps: 'bg-amber-500 text-slate-950 font-bold border-transparent',
+  FinCore: 'bg-slate-600 text-white font-semibold border-transparent',
+  FinOps: 'bg-slate-500 text-slate-950 font-bold border-transparent',
   FinInfra: 'bg-slate-700 text-white font-semibold border-transparent',
   FinFra: 'bg-slate-700 text-white font-semibold border-transparent',
 }
@@ -167,13 +167,13 @@ export default function LabsToReview() {
         </Card>
         <Card className="dark:border-gray-800">
           <CardContent className="p-4">
-            <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{labs.filter((l) => l.status === 'graded').length}</p>
+            <p className="text-2xl font-bold text-slate-600 dark:text-slate-400">{labs.filter((l) => l.status === 'graded').length}</p>
             <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">Graded</p>
           </CardContent>
         </Card>
         <Card className="dark:border-gray-800">
           <CardContent className="p-4">
-            <p className="text-2xl font-bold text-amber-600 dark:text-amber-400">{labs.filter((l) => l.status === 'remediation').length}</p>
+            <p className="text-2xl font-bold text-slate-600 dark:text-slate-400">{labs.filter((l) => l.status === 'remediation').length}</p>
             <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">Needs Remediation</p>
           </CardContent>
         </Card>
@@ -227,7 +227,7 @@ export default function LabsToReview() {
                   {lab.status === 'graded' && (
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-medium text-gray-600 dark:text-gray-400">Score</span>
-                      <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{lab.score}</span>
+                      <span className="text-xs font-bold text-slate-600 dark:text-slate-400">{lab.score}</span>
                     </div>
                   )}
                 </div>

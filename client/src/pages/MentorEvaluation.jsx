@@ -51,7 +51,7 @@ export default function MentorEvaluation() {
         <p className="text-sm text-gray-500 dark:text-gray-400">Record contribution scores and feedback for assigned project squads.</p>
       </div>
       {error && <p className="mb-4 rounded bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 p-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
-      {message && <p className="mb-4 rounded bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/50 p-3 text-sm text-emerald-700 dark:text-emerald-300">{message}</p>}
+      {message && <p className="mb-4 rounded bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-900/50 p-3 text-sm text-slate-700 dark:text-slate-300">{message}</p>}
       <Card className="max-w-2xl border border-border bg-card">
         <CardHeader>
           <CardTitle className="text-sm font-bold text-foreground">Evaluate fellow contribution</CardTitle>

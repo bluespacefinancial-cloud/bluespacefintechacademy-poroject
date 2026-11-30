@@ -10,9 +10,9 @@ import ProfessionalCertificate from '../components/certificate/ProfessionalCerti
 import { Breadcrumb } from '../components/ui/breadcrumb'
 
 const statusStyle = {
-  certified: 'text-emerald-700 border-emerald-200 bg-emerald-50',
+  certified: 'text-slate-700 border-slate-200 bg-slate-50',
   pending: 'text-brand-700 border-brand-200 bg-brand-50',
-  remediation: 'text-amber-700 border-amber-200 bg-amber-50',
+  remediation: 'text-slate-700 border-slate-200 bg-slate-50',
   deferred: 'text-gray-600 border-gray-200 bg-gray-50',
 }
 
@@ -227,9 +227,9 @@ export default function Certificates() {
             <div className="space-y-4">
               <ProfessionalCertificate
                 fellowName={user?.name || 'BlueSPACE Fellow'}
-                studentId={user?.student_id || 'BS-2026-0042'}
+                studentId={user?.student_id || user?.id || 'Not recorded'}
                 track={selectedCert.track}
-                cohortName={selectedCert.cohorts?.name || 'Cohort 1 - December 2026'}
+                cohortName={selectedCert.cohorts?.name || 'Not recorded'}
                 certificateNumber={
                   selectedCert.certificate_number ||
                   `BSA-2026-${String(selectedCert.id).padStart(6, '0')}`
@@ -237,7 +237,7 @@ export default function Certificates() {
                 verificationToken={
                   selectedCert.verification_token ||
                   selectedCert.certificate_url?.split('/').pop() ||
-                  'a0000000-0000-0000-0000-000000000001'
+                  ''
                 }
                 issuedAt={selectedCert.issued_at || selectedCert.created_at}
                 finalGrade={selectedCert.final_grade}

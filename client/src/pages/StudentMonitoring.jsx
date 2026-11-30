@@ -159,8 +159,8 @@ export default function StudentMonitoring() {
       <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-4">
         {[
           ['Students', metrics.total, Users, 'text-deep-600 dark:text-deep-400 bg-deep-50 dark:bg-deep-950/60'],
-          ['Active this week', metrics.active, Activity, 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60'],
-          ['At risk', metrics.atRisk, AlertTriangle, 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60'],
+          ['Active this week', metrics.active, Activity, 'text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/60'],
+          ['At risk', metrics.atRisk, AlertTriangle, 'text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/60'],
           ['Average completion', `${metrics.averageCompletion}%`, CheckCircle, 'text-deep-600 dark:text-deep-400 bg-deep-50 dark:bg-deep-950/60'],
         ].map(([label, value, Icon, color]) => (
           <Card key={label} className="dark:border-gray-800">
@@ -247,10 +247,10 @@ export default function StudentMonitoring() {
                       <td className="px-3 py-3 text-gray-700 dark:text-gray-300">{student.averageGrade === null ? 'N/A' : `${student.averageGrade}%`}</td>
                       <td className="px-3 py-3 text-gray-700 dark:text-gray-300">
                         {student.submissions}
-                        {student.pendingSubmissions > 0 && <span className="ml-1 text-amber-600 dark:text-amber-400">({student.pendingSubmissions} pending)</span>}
+                        {student.pendingSubmissions > 0 && <span className="ml-1 text-slate-600 dark:text-slate-400">({student.pendingSubmissions} pending)</span>}
                       </td>
                       <td className="px-3 py-3">
-                        <span className={student.inactive ? 'font-medium text-amber-700 dark:text-amber-400' : 'text-gray-600 dark:text-gray-300'}>
+                        <span className={student.inactive ? 'font-medium text-slate-700 dark:text-slate-400' : 'text-gray-600 dark:text-gray-300'}>
                           {formatActivity(student.activityDate)}
                         </span>
                       </td>

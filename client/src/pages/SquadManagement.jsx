@@ -127,7 +127,7 @@ export default function SquadManagement() {
         </Card>
         <Card className="dark:border-gray-800">
           <CardContent className="p-4">
-            <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{squads.filter((squad) => squad.members.length).length}</p>
+            <p className="text-2xl font-bold text-slate-600 dark:text-slate-400">{squads.filter((squad) => squad.members.length).length}</p>
             <p className="text-xs uppercase text-gray-500 dark:text-gray-400">Active squads</p>
           </CardContent>
         </Card>

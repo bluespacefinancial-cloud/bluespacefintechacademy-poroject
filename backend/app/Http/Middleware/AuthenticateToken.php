@@ -23,6 +23,10 @@ class AuthenticateToken
             return response()->json(['message' => 'Unauthenticated.'], 401);
         }
 
+        if ((int) $session['user']->force_password_change === 1 && ! $request->is('api/auth/*')) {
+            return response()->json(['message' => 'Set a new password before accessing the academy.', 'code' => 'PASSWORD_CHANGE_REQUIRED'], 403);
+        }
+
         $request->attributes->set('auth_user', $session['user']);
         $request->attributes->set('auth_token_hash', $session['token_hash']);
 

@@ -7,7 +7,6 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -103,7 +102,9 @@ class User extends Authenticatable
      */
     public function partnerCourses(): HasMany
     {
-        return $this->hasMany(PartnerCourse::class, 'partner_id');
+        // Both users.partner_id and partner_courses.partner_id reference
+        // partners.id, so the local key must be partner_id, not users.id.
+        return $this->hasMany(PartnerCourse::class, 'partner_id', 'partner_id');
     }
 
     /**

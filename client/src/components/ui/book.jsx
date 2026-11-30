@@ -81,7 +81,7 @@ export const Book = ({
             className={clsx(
               'relative flex-1',
               (variant === 'stripe' || (variant === 'simple' && color === undefined)) &&
-                'bg-book-gradient'
+                'bg-book-surface'
             )}
             style={{
               background: variant === 'simple' && color !== undefined ? coverColor : undefined,
@@ -133,7 +133,7 @@ export const Book = ({
         <div
           className="absolute top-[3px] h-[calc(100%_-_2_*_3px)] w-[calc(29cqw_-_2px)]"
           style={{
-            background: 'linear-gradient(90deg, #eaeaea, transparent 70%), linear-gradient(#fff, #fafafa)',
+            background: '#f8fafc',
             transform: `translateX(calc(${resolvedWidth} * 1px - 29cqw / 2 - 3px)) rotateY(90deg) translateX(calc(29cqw / 2))`,
           }}
         />

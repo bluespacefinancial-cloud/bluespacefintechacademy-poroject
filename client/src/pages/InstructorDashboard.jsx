@@ -23,6 +23,7 @@ import { api } from '../lib/backend'
 import WelcomeGuide from '../components/WelcomeGuide'
 import DashboardHeader from '../components/dashboard/DashboardHeader'
 import MetricCard from '../components/dashboard/MetricCard'
+import WorkQueue from '../components/dashboard/WorkQueue'
 
 const initialData = { profile: null, cohorts: [], squads: [], modules: [], submissions: [], liveClasses: [] }
 
@@ -55,7 +56,7 @@ export default function InstructorDashboard({ user }) {
           cohortIds.length ? api.from('cohorts').select('id, name, status').in('id', cohortIds) : Promise.resolve({ data: [], error: null }),
           squadIds.length ? api.from('squads').select('id, name, cohort_id').in('id', squadIds) : Promise.resolve({ data: [], error: null }),
           moduleIds.length ? api.from('lessons').select('id, module_id').in('module_id', moduleIds) : Promise.resolve({ data: [], error: null }),
-          cohortIds.length ? api.from('live_classes').select('id, title, starts_at, ends_at, is_offline, venue, meet_url, cohort_id').in('cohort_id', cohortIds).eq('status', 'scheduled').order('starts_at', { ascending: true }) : Promise.resolve({ data: [], error: null }),
+          cohortIds.length ? api.from('live_classes').select('id, title, starts_at, ends_at, is_offline, venue, meet_url, cohort_id').in('cohort_id', cohortIds).eq('status', 'scheduled').gte('ends_at', new Date().toISOString()).order('starts_at', { ascending: true }) : Promise.resolve({ data: [], error: null }),
         ])
         if (cohortRows.error) throw cohortRows.error
         if (squadRows.error) throw squadRows.error
@@ -69,9 +70,14 @@ export default function InstructorDashboard({ user }) {
         if (labResult.error) throw labResult.error
         const labIds = labResult.data.map((item) => item.id)
         const submissionResult = labIds.length
-          ? await api.from('submissions').select('id, lab_id, user_id, status, submitted_at').eq('status', 'submitted').in('lab_id', labIds).order('submitted_at', { ascending: false }).limit(6)
+          ? await api.from('submissions').select('id, lab_id, user_id, status, submitted_at', { count: 'exact' }).eq('status', 'submitted').in('lab_id', labIds).order('submitted_at', { ascending: true }).limit(6)
           : { data: [], error: null }
         if (submissionResult.error) throw submissionResult.error
+
+        const quizResult = moduleIds.length
+          ? await api.from('assessment_attempts').select('id, assessments!inner(module_id)', { count: 'exact', head: true }).eq('status', 'submitted').in('assessments.module_id', moduleIds)
+          : { count: 0, error: null }
+        if (quizResult.error) throw quizResult.error
 
         const studentIds = [...new Set(submissionResult.data.map((item) => item.user_id))]
         const [studentRows,] = studentIds.length
@@ -89,7 +95,7 @@ export default function InstructorDashboard({ user }) {
           studentName: studentsById.get(item.user_id) || 'Student',
         }))
 
-        if (!cancelled) setData({ profile, cohorts: cohortRows.data, squads: squadRows.data, modules, submissions, liveClasses: liveClassResult.data || [] })
+        if (!cancelled) setData({ profile, cohorts: cohortRows.data, squads: squadRows.data, modules, submissions, pendingReviews: submissionResult.count || 0, pendingQuizReviews: quizResult.count || 0, liveClasses: liveClassResult.data || [] })
       } catch (loadError) {
         if (!cancelled) setError(loadError.message || 'Unable to load instructor dashboard')
       } finally {
@@ -123,7 +129,7 @@ export default function InstructorDashboard({ user }) {
     <div className="w-full space-y-6">
       <DashboardHeader
         dataTour="instructor-header"
-        title="Faculty Teaching Dashboard"
+        title="Teaching workspace"
         subtitle={`Welcome back, ${data.profile?.name || user?.name || 'Instructor'}. Oversee your cohort evaluations, scheduled masterclasses, and squad mentorship.`}
         onStartTour={() => setTourOpen(true)}
         actions={
@@ -131,7 +137,7 @@ export default function InstructorDashboard({ user }) {
             <Button asChild size="sm" variant="outline" className="border-border">
               <Link to="/labs-to-review">
                 <ClipboardList size={14} className="mr-1.5" />
-                Review Labs ({data.submissions.length})
+                Review Labs ({data.pendingReviews})
               </Link>
             </Button>
             <Button asChild size="sm" variant="outline" className="border-border">
@@ -141,7 +147,7 @@ export default function InstructorDashboard({ user }) {
               </Link>
             </Button>
             <Button asChild size="sm" className="bg-deep-600 text-white hover:bg-deep-700">
-              <Link to="/my-modules">
+              <Link to="/modules/create">
                 <Plus size={14} className="mr-1.5" />
                 Create Module
               </Link>
@@ -151,10 +157,16 @@ export default function InstructorDashboard({ user }) {
       />
 
       {/* Metrics Row */}
+      <WorkQueue description="Start with feedback, then support learners and prepare upcoming teaching." items={[
+        { to: '/grading', label: 'Review practical work', detail: 'Work through the oldest submitted labs first.', count: data.pendingReviews },
+        { to: '/student-monitoring', label: 'Support your learners', detail: 'Check progress and identify fellows who need guidance.' },
+        { to: '/assessment-reviews', label: 'Review quiz attempts', detail: 'Read submitted answers and record assessment results.', count: data.pendingQuizReviews },
+      ]} />
+
       <div data-tour="instructor-metrics" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <MetricCard
           label="Pending lab evaluations"
-          value={data.submissions.length}
+          value={data.pendingReviews}
           icon={ClipboardList}
           helper="Submissions awaiting grades"
           to="/labs-to-review"
@@ -202,7 +214,7 @@ export default function InstructorDashboard({ user }) {
             <CardContent className="p-5">
               {data.submissions.length === 0 ? (
                 <div className="py-8 text-center">
-                  <div className="w-10 h-10 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/50 flex items-center justify-center text-emerald-600 dark:text-emerald-400 mx-auto mb-2">
+                  <div className="w-10 h-10 rounded-full bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-900/50 flex items-center justify-center text-slate-600 dark:text-slate-400 mx-auto mb-2">
                     <CheckCircle2 size={18} />
                   </div>
                   <p className="text-sm font-semibold text-foreground">Grading queue is clear</p>
@@ -264,7 +276,7 @@ export default function InstructorDashboard({ user }) {
               {nextLiveClass ? (
                 <>
                   <div className="space-y-1.5">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/30">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-400 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-900/50 bg-slate-50 dark:bg-slate-950/30">
                       Next Scheduled Class
                     </span>
                     <h4 className="text-base font-bold text-foreground leading-snug pt-1">
@@ -302,7 +314,7 @@ export default function InstructorDashboard({ user }) {
 
                   <div className="pt-1">
                     {nextLiveClass.meet_url ? (
-                      <Button asChild className="w-full bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-semibold">
+                      <Button asChild className="w-full bg-slate-600 text-white hover:bg-slate-700 text-xs font-semibold">
                         <a href={nextLiveClass.meet_url} target="_blank" rel="noreferrer">
                           <Video size={14} className="mr-1.5" />
                           Launch Live Class

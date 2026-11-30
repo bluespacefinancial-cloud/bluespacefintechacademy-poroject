@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Submission;
-use App\Models\Lab;
-use App\Models\Assessment;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Legacy submission controller, retained for reference but not routed.
+ * Supabase row policies and workflow triggers own submission access now.
+ */
 class SubmissionsController extends Controller
 {
     public function index(Request $request)
@@ -69,29 +71,36 @@ class SubmissionsController extends Controller
         return response()->json(['message' => 'Submission created', 'submission' => $submission], 201);
     }
 
-    public function update(Request $request, $id)
+    public function update(Request $request, int $id): JsonResponse
     {
         $submission = Submission::findOrFail($id);
+        $user = $request->user();
+        $isStaff = $user && in_array($user->type, ['Administrator', 'Instructor'], true);
 
-        // Check authorization - only owner or staff can update
-        if ($request->user()->type !== 'Administrator' && $request->user()->type !== 'Instructor') {
-            if ($submission->user_id !== $request->user()->id) {
-                return response()->json(['error' => 'Unauthorized'], 403);
-            }
+        if (! $isStaff && (! $user || $submission->user_id !== $user->id)) {
+            return response()->json(['error' => 'Unauthorized'], 403);
         }
 
-        $validator = Validator::make($request->all(), [
-            'content_url' => 'sometimes|url',
-            'status' => 'sometimes|string|in:submitted,graded,remediation,failed',
-            'feedback' => 'nullable|string',
-            'score' => 'nullable|numeric|min:0|max:100',
-        ]);
+        $rules = ['content_url' => 'sometimes|url'];
+
+        // Only staff may record a result; a student must never be able to set
+        // their own status, score or feedback through this legacy endpoint.
+        if ($isStaff) {
+            $rules['status'] = 'sometimes|string|in:submitted,graded,remediation,failed';
+            $rules['feedback'] = 'nullable|string';
+            $rules['score'] = 'nullable|numeric|min:0|max:100';
+        }
+
+        $validator = Validator::make($request->all(), $rules);
 
         if ($validator->fails()) {
             return response()->json(['errors' => $validator->errors()], 422);
         }
 
-        $submission->update($request->all());
+        $fields = $isStaff
+            ? ['content_url', 'status', 'feedback', 'score']
+            : ['content_url'];
+        $submission->update($request->only($fields));
 
         return response()->json(['message' => 'Submission updated', 'submission' => $submission]);
     }

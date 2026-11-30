@@ -208,7 +208,7 @@ export default function SkillsProfile() {
       )}
 
       {message && (
-        <div role="status" className="rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/40 p-4 text-xs text-emerald-800 dark:text-emerald-300">
+        <div role="status" className="rounded-xl border border-slate-200 dark:border-slate-900/50 bg-slate-50 dark:bg-slate-950/40 p-4 text-xs text-slate-800 dark:text-slate-300">
           <p className="font-semibold">Saved</p>
           <p className="mt-0.5">{message}</p>
         </div>

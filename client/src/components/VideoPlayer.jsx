@@ -18,8 +18,8 @@ export function VideoPlayer({
   title,
   poster,
   className,
-  width = 640,
-  height = 360,
+  width: _width = 640,
+  height: _height = 360,
 }) {
   const youtubeEmbedUrl = getYouTubeEmbedUrl(src)
 
@@ -133,7 +133,7 @@ export function VideoPlayer({
     <div className={containerClass}>
       <div className="relative w-full h-full flex items-center justify-center">
         {/* Top Title Overlay */}
-        <div className="absolute top-0 left-0 right-0 p-4 sm:p-5 bg-gradient-to-b from-black/85 via-black/40 to-transparent z-30 pointer-events-none flex items-center justify-between">
+        <div className="absolute top-0 left-0 right-0 p-4 sm:p-5 bg-slate-900    z-30 pointer-events-none flex items-center justify-between">
           <div className="flex items-center gap-2.5 min-w-0 pr-4">
             <span className="w-2 h-2 rounded-full bg-deep-600 animate-pulse shrink-0" />
             <span className="text-xs sm:text-sm font-semibold text-white drop-shadow-md truncate">
@@ -168,7 +168,7 @@ export function VideoPlayer({
           </button>
         )}
         <div
-          className={`absolute bottom-0 left-0 right-0 p-3 sm:p-4 z-20 flex items-center gap-3 bg-gradient-to-t from-black/90 via-black/60 to-transparent transition-opacity duration-200 ${showControls ? 'opacity-100' : 'opacity-0'}`}
+          className={`absolute bottom-0 left-0 right-0 p-3 sm:p-4 z-20 flex items-center gap-3 bg-slate-900    transition-opacity duration-200 ${showControls ? 'opacity-100' : 'opacity-0'}`}
           onMouseEnter={() => setShowControls(true)}
           onMouseLeave={() => setShowControls(false)}
         >

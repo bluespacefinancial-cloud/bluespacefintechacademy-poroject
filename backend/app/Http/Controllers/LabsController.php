@@ -3,11 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Lab;
-use App\Models\Submission;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Legacy labs controller, retained for reference but not routed.
+ */
 class LabsController extends Controller
 {
     public function index(Request $request)

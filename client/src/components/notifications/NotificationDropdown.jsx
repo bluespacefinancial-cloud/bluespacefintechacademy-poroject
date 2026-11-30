@@ -104,7 +104,7 @@ export default function NotificationDropdown() {
   const getIcon = (type) => {
     const t = (type || '').toLowerCase()
     if (t.includes('grade') || t.includes('score')) {
-      return <CheckCircle2 size={15} className="text-emerald-600" />
+      return <CheckCircle2 size={15} className="text-slate-600" />
     }
     if (t.includes('clinic')) {
       return <Calendar size={15} className="text-deep-600" />
@@ -113,7 +113,7 @@ export default function NotificationDropdown() {
       return <Video size={15} className="text-deep-600 dark:text-deep-400" />
     }
     if (t.includes('lab')) {
-      return <FileText size={15} className="text-amber-600" />
+      return <FileText size={15} className="text-slate-600" />
     }
     return <Bell size={15} className="text-gray-500" />
   }
@@ -151,7 +151,7 @@ export default function NotificationDropdown() {
       >
         <Bell size={17} className="shrink-0" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 bg-red-600 text-white text-[10px] font-bold px-1 min-w-[16px] h-4 flex items-center justify-center rounded-full shadow-xs">
+          <span className="absolute -top-1 -right-1 bg-slate-700 text-white text-[10px] font-bold px-1 min-w-[16px] h-4 flex items-center justify-center rounded-full shadow-xs">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}

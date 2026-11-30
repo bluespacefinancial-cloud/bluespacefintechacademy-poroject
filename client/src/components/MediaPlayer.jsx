@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
+import toast from 'react-hot-toast'
 import { api } from '../lib/backend'
+import { useResolvedMediaUrl } from '../hooks/useResolvedMediaUrl'
 import { getCurrentProfile } from '../lib/profile'
 import { Badge } from '../components/ui/badge'
 import YouTubeFrame, { parseYouTubeId } from './YouTubeFrame'
@@ -12,6 +14,7 @@ import {
   Minimize2,
   ChevronDown,
   Check,
+  Loader2,
 } from 'lucide-react'
 
 const COMPLETION_THRESHOLD = 90 // percent
@@ -37,7 +40,7 @@ const defaultProgressAdapter = {
     return data
   },
   async save({ userId, lessonId, watchSeconds, percent, completed, position }) {
-    await api.from('lesson_progress').upsert({
+    const { error } = await api.from('lesson_progress').upsert({
       user_id: userId,
       lesson_id: lessonId,
       watch_time_seconds: watchSeconds,
@@ -47,6 +50,7 @@ const defaultProgressAdapter = {
       completed_at: completed ? new Date().toISOString() : null,
       updated_at: new Date().toISOString(),
     }, { onConflict: 'user_id, lesson_id' })
+    if (error) throw error
   },
 }
 
@@ -115,8 +119,12 @@ export default function MediaPlayer({
   }, [])
 
   const isVideo = lesson.type === 'video'
-  const mediaUrl = lesson.type === 'video' ? lesson.video_url : lesson.audio_url
-  const mediaType = inferMediaType(mediaUrl, isVideo)
+  const rawMediaUrl = isVideo ? lesson.video_url : lesson.audio_url
+  const mediaUrl = useResolvedMediaUrl(rawMediaUrl)
+  const posterUrl = useResolvedMediaUrl(lesson.thumbnail_url)
+  const captionUrl = useResolvedMediaUrl(lesson.caption_url)
+  const resourceUrl = useResolvedMediaUrl(lesson.content_url)
+  const mediaType = inferMediaType(rawMediaUrl, isVideo)
   const mediaProvider = resolveMediaProvider(lesson)
   const useYouTube = isVideo && mediaProvider === 'youtube'
 
@@ -162,13 +170,13 @@ export default function MediaPlayer({
     if (!user || !lesson.id || !isMountedRef.current) return
     // Staff previewing a lesson must not create student progress rows.
     if (readOnly) return
-    const profile = await getCurrentProfile()
-    if (!profile) return
     const durationVal = durationOverride || duration || lesson.duration_minutes * 60
     const percent = durationVal > 0 ? (currentTimeVal / durationVal) * 100 : 0
     const completed = isCompletedVal || percent >= COMPLETION_THRESHOLD
 
     try {
+      const profile = await getCurrentProfile()
+      if (!profile) throw new Error('Your session has expired.')
       await progressAdapter.save({
         userId: profile.id,
         lessonId: lesson.id,
@@ -177,8 +185,10 @@ export default function MediaPlayer({
         completed,
         position: Math.floor(currentTimeVal),
       })
+      toast.dismiss('academy-progress-save')
     } catch {
-      // Ignore save errors; the next tick retries.
+      toast.error('Progress could not be saved. Check your connection and keep this page open to retry.', { id: 'academy-progress-save' })
+      return
     }
 
     setCompletionPercent(percent)
@@ -550,14 +560,23 @@ export default function MediaPlayer({
     )
   }
 
+  if (!mediaUrl && rawMediaUrl) {
+    return (
+      <div className="rounded-xl flex flex-col items-center justify-center gap-3 p-10 text-center shadow-sm border border-gray-200/90 bg-white dark:bg-gray-850">
+        <Loader2 className="h-6 w-6 animate-spin text-deep-600" aria-hidden="true" />
+        <p className="text-sm font-medium text-gray-900 dark:text-white">Preparing secure media…</p>
+      </div>
+    )
+  }
+
   if (!mediaUrl) {
     return (
       <div className="rounded-xl overflow-hidden flex flex-col items-center justify-center gap-3 p-10 text-center shadow-sm border border-gray-200/90 bg-white">
         <p className="text-sm font-medium text-gray-900">No playable media is attached to this lesson.</p>
         <p className="text-xs text-gray-500">Use the lesson resource below, or ask your instructor to add the recording.</p>
-        {lesson.content_url && (
+        {resourceUrl && (
           <a
-            href={lesson.content_url}
+            href={resourceUrl}
             target="_blank"
             rel="noreferrer"
             className="mt-2 text-xs font-semibold text-deep-600 underline hover:text-deep-700"
@@ -582,10 +601,10 @@ export default function MediaPlayer({
       onPause={handlePause}
       onPlay={handlePlay}
       onError={() => setError('Failed to load media. Please check your connection.')}
-      poster={lesson.thumbnail_url || undefined}
+      poster={posterUrl || undefined}
     >
-      {lesson.caption_url && (
-        <track kind="captions" src={lesson.caption_url} srcLang="en" label="English" default />
+      {captionUrl && (
+        <track kind="captions" src={captionUrl} srcLang="en" label="English" default />
       )}
     </video>
   ) : (
@@ -615,7 +634,7 @@ export default function MediaPlayer({
       >
         {mediaElement}
         {lesson.thumbnail_url && isVideo && (
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-slate-900   " />
         )}
         {/* Play Overlay */}
         {!isLoaded && !isPlaying && (
@@ -805,13 +824,13 @@ export default function MediaPlayer({
         )}
         {/* Completion Overlay */}
         {isCompleted && (
-          <div className="absolute inset-0 bg-green-900/90 flex items-center justify-center z-20">
+          <div className="absolute inset-0 bg-slate-900/90 flex items-center justify-center z-20">
             <div className="text-center">
-              <div className="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-4">
+              <div className="w-16 h-16 bg-slate-500 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Check className="w-8 h-8 text-white" />
               </div>
               <h3 className="text-white font-bold mb-1">Lesson Complete!</h3>
-              <p className="text-green-100 text-sm">You&apos;ve completed this lesson.</p>
+              <p className="text-slate-100 text-sm">You&apos;ve completed this lesson.</p>
             </div>
           </div>
         )}

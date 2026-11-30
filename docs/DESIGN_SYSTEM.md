@@ -4,10 +4,9 @@ This document is the design source of truth for the academy client
 (`client/`). It describes the visual language, tokens, layout rules and
 component conventions used across the product.
 
-The design direction is **institutional, editorial and operational**:
+The design direction is **solid, neutral and operational**:
 a calm, high-trust surface for fellows, faculty, partners and administrators.
-BlueSPACE blue is the only brand accent; hierarchy comes from typography,
-spacing and borders rather than decorative colour.
+Use neutral surfaces, text and borders. Do not add gradients, decorative colour accents or emoji. Brand artwork retains its original colours. Hierarchy comes from typography, spacing and clear task states.
 
 ---
 
@@ -17,9 +16,7 @@ spacing and borders rather than decorative colour.
    feeling crowded. Chrome is quiet.
 2. **Flat, border-led surfaces.** Badges, chips and status markers use a
    border and text colour, not filled pastel pills or gradients.
-3. **One accent.** BlueSPACE blue (`#0000FF`) marks primary actions, active
-   navigation and brand moments. Domain colours are reserved for domain
-   labels.
+3. **No decorative accents.** Neutral slate marks primary actions and active navigation. Domain labels use the same neutral palette.
 4. **Plain operational data.** Dates, times, student IDs and reference codes
    are rendered as plain text, not as decorative badges.
 5. **Consistent motion.** Motion is short, functional and respects
@@ -71,8 +68,7 @@ warning or error states.
 **Rules**
 
 - Do not introduce new hex values outside the token files.
-- Do not use gradients as decoration. A gradient must express hierarchy or a
-  specific brand moment and be documented.
+- Do not use gradients as decoration. Use solid backgrounds throughout, including media controls and authentication pages.
 - Do not use filled status pills. Use the flat `Badge` variants below.
 - Do not put coloured backgrounds behind identity information (student ID,
   date, cohort).

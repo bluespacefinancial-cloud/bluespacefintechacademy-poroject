@@ -52,7 +52,7 @@ export default function ProjectWorkspace() {
         <p className="text-sm text-gray-500 dark:text-gray-400">Submit sprint evidence and track live project delivery.</p>
       </div>
       {error && <p className="mb-4 rounded-md bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 p-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
-      {message && <p className="mb-4 rounded-md bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/50 p-3 text-sm text-emerald-700 dark:text-emerald-300">{message}</p>}
+      {message && <p className="mb-4 rounded-md bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-900/50 p-3 text-sm text-slate-700 dark:text-slate-300">{message}</p>}
       {loading ? (
         <p className="py-10 text-center text-sm text-gray-500 dark:text-gray-400">Loading project workspace...</p>
       ) : (
@@ -121,7 +121,7 @@ export default function ProjectWorkspace() {
                         )}
                         {item.score !== null && (
                           <p className="mt-2 text-xs text-gray-700 dark:text-gray-300">
-                            <CheckCircle size={12} className="mr-1 inline text-emerald-600 dark:text-emerald-400" />
+                            <CheckCircle size={12} className="mr-1 inline text-slate-600 dark:text-slate-400" />
                             Score: {item.score}
                           </p>
                         )}

@@ -54,6 +54,7 @@ return [
     'lms' => [
         'frontend_url' => env('LMS_FRONTEND_URL', 'http://localhost:3000'),
         'token_ttl_minutes' => (int) env('LMS_TOKEN_TTL_MINUTES', 10080),
+        'idle_timeout_minutes' => (int) env('LMS_IDLE_TIMEOUT_MINUTES', 30),
         'recovery_ttl_minutes' => (int) env('LMS_RECOVERY_TTL_MINUTES', 60),
     ],
 

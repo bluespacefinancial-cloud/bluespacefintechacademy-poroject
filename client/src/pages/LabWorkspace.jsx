@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, BookOpen, ExternalLink, FileText, Send } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import { Card, CardContent } from '../components/ui/card'
@@ -7,10 +7,13 @@ import { Badge } from '../components/ui/badge'
 import { Input } from '../components/ui/input'
 import { api } from '../lib/backend'
 import { getCurrentProfile } from '../lib/profile'
+import { curriculumForTrack, latestSubmissions } from '../lib/academyFlow'
 import { getDeadlineInfo } from '../lib/deadlines'
 
 export default function LabWorkspace() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const requestedLab = searchParams.get('lab')
   const [labs, setLabs] = useState([])
   const [submissions, setSubmissions] = useState({})
   const [urls, setUrls] = useState({})
@@ -29,7 +32,8 @@ export default function LabWorkspace() {
           .from('enrolments')
           .select('cohort_id, track')
           .eq('user_id', profile.id)
-          .in('status', ['enrolled', 'active'])
+          .in('status', ['enrolled', 'active', 'completed'])
+          .order('created_at', { ascending: false }).limit(1)
           .maybeSingle()
         if (enrolmentError) throw enrolmentError
         if (!enrolment?.cohort_id) {
@@ -39,11 +43,11 @@ export default function LabWorkspace() {
 
         const { data: moduleRows, error: moduleError } = await api
           .from('modules')
-          .select('id, title, domain, stage')
+          .select('id, title, domain, stage, track, week_start')
           .eq('cohort_id', enrolment.cohort_id)
           .eq('is_published', true)
         if (moduleError) throw moduleError
-        const moduleIds = (moduleRows || []).map((module) => module.id)
+        const moduleIds = curriculumForTrack(moduleRows || [], enrolment.track).map((module) => module.id)
         if (!moduleIds.length) {
           if (!cancelled) setLabs([])
           return
@@ -70,7 +74,7 @@ export default function LabWorkspace() {
           .from('submissions')
           .select('id, lab_id, status, content_url, score, feedback, submitted_at')
           .eq('user_id', profile.id)
-          .in('lab_id', (labRows || []).map((lab) => lab.id))
+          .in('lab_id', labRows?.length ? labRows.map((lab) => lab.id) : [-1])
         if (submissionError) throw submissionError
 
         const modulesById = new Map((moduleRows || []).map((module) => [module.id, module]))
@@ -82,13 +86,13 @@ export default function LabWorkspace() {
         })
         const submissionMap = {}
         const urlMap = {}
-        ;(submissionRows || []).forEach((item) => {
+        ;[...latestSubmissions(submissionRows || []).values()].forEach((item) => {
           submissionMap[item.lab_id] = item
           if (item.content_url) urlMap[item.lab_id] = item.content_url
         })
 
         if (!cancelled) {
-          setLabs(enrichedLabs)
+          setLabs(enrichedLabs.sort((a, b) => Number(String(b.id) === requestedLab) - Number(String(a.id) === requestedLab)))
           setSubmissions(submissionMap)
           setUrls(urlMap)
         }
@@ -100,7 +104,7 @@ export default function LabWorkspace() {
     }
     load()
     return () => { cancelled = true }
-  }, [])
+  }, [requestedLab])
 
   const orderedLabs = [...labs].sort((first, second) => {
     if (!first.due_date && !second.due_date) return 0
@@ -154,7 +158,7 @@ export default function LabWorkspace() {
       </div>
 
       {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>}
-      {message && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{message}</p>}
+      {message && <p role="status" className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-800">{message}</p>}
 
       {loading ? (
         <div className="py-20 text-center">
@@ -236,7 +240,7 @@ export default function LabWorkspace() {
                     </div>
                   )}
                   {submission?.score !== null && submission?.score !== undefined && (
-                    <p className="text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+                    <p className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-400">
                       Score: {submission.score}/{lab.max_score}
                     </p>
                   )}

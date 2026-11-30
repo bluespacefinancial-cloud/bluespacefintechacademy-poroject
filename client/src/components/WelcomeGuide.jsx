@@ -20,29 +20,29 @@ const ORIENTATION_DATA = {
     {
       badge: 'Welcome Fellow',
       title: 'Welcome to BlueSPACE Fintech Academy',
-      subtitle: 'Your 16-Week Engineering Journey',
+      subtitle: 'Your academy journey',
       icon: Award,
       content:
-        'You are enrolled in an intensive, industry-aligned fellowship built to take software and finance professionals to enterprise-ready fintech practitioners.',
+        'Your overview connects admission, cohort assignment, learning, practical work, capstone review and certification. Follow the next step shown for your account.',
       highlights: [
-        'Structured 16-week progression across 4 comprehensive stages.',
+        'Your cohort and track determine your learning path.',
         'Core coverage: Financial APIs, Ledger Systems, Payment Rails, FinOps & Cloud.',
         'Cohort-based accountability with dedicated faculty mentors and fellow peers.',
       ],
-      tags: ['16 Weeks', 'Core Banking', 'Payment Rails', 'FinOps'],
+      tags: ['Learn', 'Practice', 'Review', 'Certify'],
       actionText: 'Next: How Learning Works',
     },
     {
       badge: 'Curriculum & Labs',
       title: 'Weekly Coursework & Hands-On Labs',
-      subtitle: 'Master by Building, Not Just Watching',
+      subtitle: 'Lessons, practical work and assessment',
       icon: Code2,
       content:
-        'Each week brings conceptual lectures paired directly with hands-on coding labs. You submit real GitHub repositories to be inspected against automated tests and faculty rubrics.',
+        'Work through published lessons in curriculum order. Practical work and quizzes have separate submission and review states.',
       highlights: [
         'Video and audio lessons with downloadable architecture notes in My Learning.',
-        'Submit public or private GitHub repository URLs in your Lab Workspace.',
-        'Detailed instructor grading with rubric scores, line feedback, and remediation queues.',
+        'Submit a repository URL your instructor can access in Practical work.',
+        'Read instructor feedback and revise work when changes are requested.',
       ],
       tags: ['GitHub Repositories', 'Unit Tests', 'Rubric Grading'],
       actionText: 'Next: Live Classes & Clinics',
@@ -290,7 +290,7 @@ export default function WelcomeGuide({ role, forceOpen = false, onClose }) {
             <div className="rounded-xl border border-gray-200/90 bg-gray-50/50 p-4 space-y-2.5 text-xs text-gray-700">
               {current.highlights.map((highlight, idx) => (
                 <div key={idx} className="flex items-start gap-2.5">
-                  <CheckCircle2 size={15} className="text-emerald-600 shrink-0 mt-0.5" />
+                  <CheckCircle2 size={15} className="text-slate-600 shrink-0 mt-0.5" />
                   <span className="leading-snug">{highlight}</span>
                 </div>
               ))}

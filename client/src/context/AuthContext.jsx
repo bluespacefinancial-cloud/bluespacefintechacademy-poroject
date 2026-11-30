@@ -1,5 +1,6 @@
-import { createContext, useContext, useState, useEffect } from 'react'
+import { createContext, useContext, useState, useEffect, useRef } from 'react'
 import { api } from '../lib/backend'
+import { LOGIN_PATHS } from '../lib/authPolicy'
 import { PROFILE_COLUMNS } from '../lib/profile'
 import toast from 'react-hot-toast'
 
@@ -17,13 +18,13 @@ class ProfileLoadError extends Error {
 // this lookup, a page refresh restores a user with no `type`, which breaks
 // every role-gated route and sidebar until the next login.
 async function loadProfile(authUser) {
-  if (!authUser?.email) return { ...authUser, hasProfile: false }
+  if (!authUser?.id) return { ...authUser, hasProfile: false }
   const { data: profile, error } = await api
     .from('users')
     // Explicit columns: public.users.password is deliberately not selectable
     // (see lms/database/08_column_grants.sql).
     .select(PROFILE_COLUMNS)
-    .eq('email', authUser.email)
+    .eq('auth_user_id', authUser.id)
     .maybeSingle()
   // A failed query is not the same as "no profile": surface it instead of
   // telling an active student their account is deactivated.
@@ -36,7 +37,7 @@ async function loadProfile(authUser) {
     ...(profile || {}),
     hasProfile: Boolean(profile),
     // DB column is force_password_change (snake_case); the UI reads camelCase.
-    forcePasswordChange: profile?.force_password_change === 1,
+    forcePasswordChange: profile?.force_password_change === 1 || profile?.force_password_change === true,
   }
 }
 
@@ -44,11 +45,13 @@ async function loadProfile(authUser) {
 // RLS already denies their data; clearing the session avoids rendering an empty
 // dashboard and makes the block explicit.
 function isBlocked(profile) {
-  return !profile?.hasProfile || profile?.is_active === 0
+  return !profile?.hasProfile || profile?.is_active === 0 || profile?.is_active === false
 }
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
+  const manualSignIn = useRef(false)
+  const authGeneration = useRef(0)
   const [loading, setLoading] = useState(true)
   const [isDarkMode, setIsDarkMode] = useState(() => {
     const saved = localStorage.getItem('bluespace-dark-mode')
@@ -100,23 +103,26 @@ export function AuthProvider({ children }) {
   }
 
   useEffect(() => {
+    let active = true
+    const initialGeneration = authGeneration.current
     const initAuth = async () => {
       try {
         const { data } = await api.auth.getSession()
         if (data.session?.user && window.location.pathname !== '/reset-password') {
           const profile = await loadProfile(data.session.user)
+          if (!active || initialGeneration !== authGeneration.current) return
           if (isBlocked(profile)) {
             await api.auth.signOut()
             setUser(null)
           } else {
-            setUser(profile)
+            if (active && initialGeneration === authGeneration.current) setUser(profile)
           }
         }
       } catch {
         // A failed session check must not block the sign-in screen. Role gates
         // still apply once a profile loads.
       }
-      setLoading(false)
+      if (active) setLoading(false)
     }
 
     initAuth()
@@ -126,12 +132,15 @@ export function AuthProvider({ children }) {
         // Password recovery sessions belong to the reset form. Keep them alive
         // here even when an applicant is not active in the academy yet.
         if (window.location.pathname === '/reset-password') return
-        if (event === 'SIGNED_IN' && session?.user) {
+        if (event === 'SIGNED_IN' && session?.user && !manualSignIn.current) {
+          const generation = ++authGeneration.current
           // Defer the profile lookup so the auth listener returns immediately.
           // The raw session user has no role, so never set it directly.
           setTimeout(() => {
+            if (!active || generation !== authGeneration.current) return
             loadProfile(session.user)
               .then((profile) => {
+                if (!active || generation !== authGeneration.current) return
                 if (isBlocked(profile)) {
                   api.auth.signOut()
                   setUser(null)
@@ -139,9 +148,10 @@ export function AuthProvider({ children }) {
                   setUser(profile)
                 }
               })
-              .catch(() => setUser(null))
+              .catch(() => { if (active && generation === authGeneration.current) setUser(null) })
           }, 0)
         } else if (event === 'SIGNED_OUT') {
+          authGeneration.current += 1
           setUser(null)
           localStorage.removeItem('token')
           localStorage.removeItem('user')
@@ -150,6 +160,7 @@ export function AuthProvider({ children }) {
     )
 
     return () => {
+      active = false
       authListener.subscription.unsubscribe()
     }
   }, [])
@@ -171,7 +182,7 @@ export function AuthProvider({ children }) {
         setUser(null)
       }, INACTIVITY_TIMEOUT)
       warnTimer = setTimeout(() => {
-        toast.warning('Your session will expire in 2 minutes due to inactivity. Any activity will extend it.')
+        toast('Your session will expire in 2 minutes due to inactivity. Any activity will extend it.')
       }, WARN_TIMEOUT)
     }
 
@@ -194,37 +205,45 @@ export function AuthProvider({ children }) {
     }
   }, [user])
 
-  const login = async (email, password) => {
-    const { data, error } = await api.auth.signInWithPassword({
-      email,
-      password,
-    })
-
-    if (error) throw error
-
-    let fullUser
+  const login = async (email, password, expectedRole) => {
+    manualSignIn.current = true
+    const generation = ++authGeneration.current
     try {
-      fullUser = await loadProfile(data.user)
-    } catch (profileError) {
+      const { data, error } = await api.auth.signInWithPassword({ email: email.trim().toLowerCase(), password })
+      if (error) throw error
+      const fullUser = await loadProfile(data.user)
+      if (isBlocked(fullUser)) {
+        const error = new Error('Your account is awaiting approval or is inactive. Contact the academy team for help.')
+        error.code = 'ACCOUNT_INACTIVE'
+        throw error
+      }
+      if (!LOGIN_PATHS[fullUser.type]) throw new Error('Your academy role is not configured. Contact the academy team.')
+      if (expectedRole && fullUser.type !== expectedRole) {
+        const error = new Error(`Use the ${fullUser.type.toLowerCase()} sign-in page for this account.`)
+        error.code = 'WRONG_PORTAL'
+        error.loginPath = LOGIN_PATHS[fullUser.type]
+        throw error
+      }
+      if (generation !== authGeneration.current) throw new Error('The sign-in was cancelled. Please try again.')
+      setUser(fullUser)
+      return fullUser
+    } catch (error) {
       await api.auth.signOut()
-      throw profileError
+      setUser(null)
+      throw error
+    } finally {
+      manualSignIn.current = false
     }
-    if (isBlocked(fullUser)) {
-      await api.auth.signOut()
-      throw new Error('This account is not active in the academy. Contact an administrator for help.')
-    }
-
-    // Store minimal session info only (no password hash, no sensitive data)
-    setUser(fullUser)
-    return fullUser
   }
 
   const logout = async () => {
-    await api.auth.signOut()
+    authGeneration.current += 1
     setUser(null)
+    await api.auth.signOut()
   }
 
   const setUserFromProfile = (updates) => {
+    authGeneration.current += 1
     setUser((prev) => {
       const next = { ...prev, ...updates }
       return next

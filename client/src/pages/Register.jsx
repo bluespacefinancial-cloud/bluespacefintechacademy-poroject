@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Check, UserRound } from 'lucide-react'
@@ -8,6 +8,7 @@ import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card'
 import AuthSplitLayout from '../components/auth/AuthSplitLayout'
+import { LOGIN_PATHS, passwordError } from '../lib/authPolicy'
 import { AUTH_ARTWORK } from '../components/auth/artwork'
 
 const ROLES = [
@@ -25,14 +26,14 @@ const slide = {
   exit: (direction) => ({ opacity: 0, x: direction > 0 ? -24 : 24 }),
 }
 
-// Password complexity: at least 8 chars, 1 uppercase, 1 lowercase, 1 number, 1 special char
-const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,}$/
 
 export default function Register() {
   const navigate = useNavigate()
   const [step, setStep] = useState(1)
   const [direction, setDirection] = useState(1)
   const [loading, setLoading] = useState(false)
+  const [submitted, setSubmitted] = useState(null)
+  const [errorMessage, setErrorMessage] = useState('')
   const [form, setForm] = useState({
     role: 'Student',
     name: '',
@@ -49,35 +50,6 @@ export default function Register() {
     partnershipFocus: '',
     partnershipDetails: '',
   })
-  const [attemptCount, setAttemptCount] = useState(0)
-  const [lockoutUntil, setLockoutUntil] = useState(0)
-  const [now, setNow] = useState(() => Date.now())
-  const MAX_ATTEMPTS = 5
-  const LOCKOUT_MS = 5 * 60 * 1000 // 5 minutes
-
-  const isLockedOut = lockoutUntil > now
-  const remainingLockout = Math.max(0, Math.ceil((lockoutUntil - now) / 1000))
-
-  useEffect(() => {
-    if (lockoutUntil <= 0) return undefined
-    const timer = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(timer)
-  }, [lockoutUntil])
-
-  const canAttempt = () => {
-    if (!isLockedOut) return true
-    return false
-  }
-
-  const recordFailedAttempt = () => {
-    const next = attemptCount + 1
-    setAttemptCount(next)
-    if (next >= MAX_ATTEMPTS) {
-      setLockoutUntil(Date.now() + LOCKOUT_MS)
-      setNow(Date.now())
-    }
-  }
-
   const update = (key, value) => setForm((current) => ({ ...current, [key]: value }))
   const selectedRole = ROLES.find((role) => role.value === form.role)
   const { artwork } = selectedRole
@@ -103,10 +75,7 @@ export default function Register() {
         toast.error('Password must be at least 8 characters')
         return
       }
-      if (!PASSWORD_REGEX.test(form.password)) {
-        toast.error('Password must include uppercase, lowercase, number, and special character')
-        return
-      }
+      if (passwordError(form.password)) { toast.error(passwordError(form.password)); return }
       if (form.password !== form.confirmPassword) {
         toast.error('Passwords do not match')
         return
@@ -122,10 +91,8 @@ export default function Register() {
   }
 
   const submit = async () => {
-    if (!canAttempt()) {
-      toast.error(`Too many attempts. Try again in ${remainingLockout} seconds.`)
-      return
-    }
+    if (loading) return
+    setErrorMessage('')
     setLoading(true)
     try {
       const { data, error } = await api.functions.invoke('auth-handler', {
@@ -148,22 +115,18 @@ export default function Register() {
       })
       if (error) {
         const response = await error.context?.clone?.().json?.().catch(() => null)
-        throw new Error(response?.error || error.message || 'Unable to submit application')
+        throw new Error(response?.error || response?.message || error.message || 'Unable to submit application')
       }
-      toast.success(data?.emailConfirmationRequired
-        ? 'Application received. Check your email to verify your address.'
-        : 'Application submitted. The academy team will review it shortly.')
-      navigate(data?.emailConfirmationRequired ? '/student-login?pendingVerification=1' : '/student-login', {
-        replace: true,
-        state: { registeredEmail: form.email.trim().toLowerCase() },
-      })
+      setSubmitted({ email: form.email.trim().toLowerCase(), role: form.role, verify: Boolean(data?.emailConfirmationRequired) })
+      setForm((current) => ({ ...current, password: '', confirmPassword: '' }))
     } catch (error) {
-      recordFailedAttempt()
-      toast.error(error.message || 'Unable to submit application')
+      setErrorMessage(error.message || 'Unable to submit application. Your details are still available; please try again.')
     } finally {
       setLoading(false)
     }
   }
+
+  if (submitted) return <AuthSplitLayout headline="Your application is received" description="We review each application before granting access to academy workspaces."><div className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-6 py-12"><Card className="shadow-none"><CardHeader><CardTitle>Application received</CardTitle><CardDescription>{submitted.email}</CardDescription></CardHeader><CardContent className="space-y-5"><ol className="space-y-4 text-sm text-muted-foreground"><li><strong className="text-foreground">1. {submitted.verify ? 'Verify your email.' : 'Email confirmation.'}</strong> {submitted.verify ? 'Check your inbox and spam folder for the verification link.' : 'No additional email confirmation was requested.'}</li><li><strong className="text-foreground">2. Academy review.</strong> The academy team will review your {submitted.role.toLowerCase()} application. Verifying an email does not automatically approve access.</li><li><strong className="text-foreground">3. Workspace setup.</strong> {submitted.role === 'Student' ? 'Your cohort and track are assigned during approval.' : submitted.role === 'Partner' ? 'The academy team links your account to your company’s course studio.' : 'Your teaching assignments are configured by the academy team.'}</li></ol><Button className="w-full" onClick={() => navigate(`${LOGIN_PATHS[submitted.role]}${submitted.verify ? '?pendingVerification=1' : ''}`, { replace: true, state: { registeredEmail: submitted.email } })}>Continue to sign in</Button></CardContent></Card></div></AuthSplitLayout>
 
   return (
     <AuthSplitLayout image={artwork.image} imageAlt={artwork.alt} headline={artwork.headline} description={artwork.description}>
@@ -184,6 +147,7 @@ export default function Register() {
             <CardDescription>{form.role === 'Student' ? 'Tell us which track you want to join and what you hope to learn.' : form.role === 'Instructor' ? 'Tell us what you can teach and the experience you would bring.' : 'Tell us about your organisation and the support you can offer.'}</CardDescription>
           </CardHeader>
           <CardContent className="px-4 pb-4 sm:px-6 sm:pb-6">
+            {errorMessage && <p role="alert" className="mb-4 rounded-md border border-border bg-muted p-3 text-sm text-foreground">{errorMessage}</p>}
             <AnimatePresence mode="wait" custom={direction}>
               <motion.div key={step} custom={direction} variants={slide} initial="enter" animate="center" exit="exit" transition={{ duration: 0.2 }}>
                 {step === 1 && (
@@ -218,7 +182,7 @@ export default function Register() {
                 )}
                 {step === 4 && (
                   <div className="space-y-4 rounded-lg bg-gray-50 p-5 dark:bg-gray-900/60">
-                    <div className="flex items-center gap-3"><Check className="text-emerald-600 dark:text-emerald-400" /><span className="font-semibold text-deep-600 dark:text-bluespace-300">Ready to submit</span></div>
+                    <div className="flex items-center gap-3"><Check className="text-slate-600 dark:text-slate-400" /><span className="font-semibold text-deep-600 dark:text-bluespace-300">Ready to submit</span></div>
                     <p className="text-sm text-gray-600 dark:text-gray-300">You are applying as a <strong>{selectedRole.label}</strong> with <strong>{form.email}</strong>.</p>
                     {form.role === 'Student' && <p className="text-sm text-gray-600 dark:text-gray-300">Track: <strong>{form.track}</strong>{form.motivation && <> · Learning goals: {form.motivation}</>}</p>}
                     {form.role === 'Instructor' && <div className="text-sm text-gray-600 dark:text-gray-300"><p>Teaching domains: <strong>{form.teachingDomains.join(', ')}</strong></p><p className="mt-1">Experience: {form.teachingExperience}</p></div>}

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Route;
 | API routes
 |--------------------------------------------------------------------------
 |
-| The React client talks only to this application. Authentication issues an
+| This API supports Laravel clients; the current React build uses Supabase directly. Authentication issues an
 | opaque bearer token; every data request is forwarded to PostgREST with a
 | short-lived signed JWT so PostgreSQL row-level security still decides what
 | the caller may read or write. The client never receives a PostgREST token.
@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::prefix('auth')->group(function () {
-    Route::post('login', [AuthController::class, 'login'])->middleware('throttle:20,1');
+    Route::post('login', [AuthController::class, 'login'])->middleware('throttle:academy-login');
     Route::post('apply', [AuthController::class, 'apply'])->middleware('throttle:20,1');
     Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:10,1');
     Route::post('reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:10,1');

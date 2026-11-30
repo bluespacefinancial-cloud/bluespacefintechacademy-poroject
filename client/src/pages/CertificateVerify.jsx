@@ -58,7 +58,7 @@ export default function CertificateVerify() {
 
   return (
     <div className="min-h-screen bg-gray-50/70 dark:bg-gray-950 pb-12 print:bg-white print:p-0 text-gray-900 dark:text-white">
-      <Breadcrumb items={[{ to: '/certificates', label: 'Certificates' }, { label: 'Verify Certificate' }]} />
+      <Breadcrumb items={[{ label: 'Verify Certificate' }]} />
       {/* Minimal Top Header (Hidden on print) */}
       <header className="print:hidden border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 sticky top-0 z-30 shadow-sm">
         <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">

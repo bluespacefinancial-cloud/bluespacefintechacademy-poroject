@@ -3,6 +3,7 @@ import PropTypes from 'prop-types'
 import { AlertCircle, CheckCircle2, Loader2, Upload, X } from 'lucide-react'
 import { Button } from './ui/button'
 import { api } from '../lib/backend'
+import { useResolvedMediaUrl } from '../hooks/useResolvedMediaUrl'
 
 /**
  * One file-upload control for course authoring.
@@ -53,6 +54,7 @@ export default function MediaUpload({
   const inputRef = useRef(null)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
+  const resolvedValue = useResolvedMediaUrl(value)
 
   const resetInput = () => {
     if (inputRef.current) inputRef.current.value = ''
@@ -107,13 +109,17 @@ export default function MediaUpload({
 
       {value ? (
         <div className="flex items-center gap-2 rounded-md border border-border bg-muted/30 p-2">
-          {kind === 'image' ? (
-            <img src={value} alt="" className="h-9 w-9 shrink-0 rounded object-cover" />
+          {kind === 'image' && resolvedValue ? (
+            <img src={resolvedValue} alt="" className="h-9 w-9 shrink-0 rounded object-cover" />
           ) : (
-            <CheckCircle2 size={16} className="shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+            <CheckCircle2 size={16} className="shrink-0 text-slate-600 dark:text-slate-400" aria-hidden="true" />
           )}
           <a
-            href={value}
+            href={resolvedValue || '#'}
+            aria-disabled={!resolvedValue}
+            onClick={(event) => {
+              if (!resolvedValue) event.preventDefault()
+            }}
             target="_blank"
             rel="noreferrer"
             className="min-w-0 flex-1 truncate text-xs text-deep-600 dark:text-deep-400 hover:underline"

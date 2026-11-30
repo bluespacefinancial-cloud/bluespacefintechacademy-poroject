@@ -55,7 +55,7 @@ export default function Grading() {
           users!submissions_user_id_fkey(name, email)
         `)
         .in('status', ['submitted', 'graded', 'remediation'])
-        .order('submitted_at', { ascending: false })
+        .order('submitted_at', { ascending: true })
 
       if (loadError) throw loadError
       const rows = data || []
@@ -243,7 +243,7 @@ export default function Grading() {
       )}
 
       {message && (
-        <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-800">
+        <div role="status" className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-800">
           <p className="font-semibold">Success</p>
           <p className="mt-0.5">{message}</p>
         </div>
@@ -260,7 +260,7 @@ export default function Grading() {
               <Save size={12} className="mr-1.5" />
               Bulk Grade
             </Button>
-            <Button size="sm" variant="outline" onClick={() => bulkGrade('remediation')} disabled={saving} className="border-amber-200 text-amber-700 hover:bg-amber-50 text-xs font-semibold">
+            <Button size="sm" variant="outline" onClick={() => bulkGrade('remediation')} disabled={saving} className="border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold">
               <AlertCircle size={12} className="mr-1.5" />
               Bulk Remediate
             </Button>
@@ -392,7 +392,7 @@ export default function Grading() {
                       </div>
 
                       {isGraded && (
-                        <div className="mt-1.5 flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400 text-[11px]">
+                        <div className="mt-1.5 flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-400 text-[11px]">
                           <span>Score: {sub.score}/{sub.labs?.max_score || 100}</span>
                         </div>
                       )}
@@ -526,7 +526,7 @@ export default function Grading() {
                   size="sm"
                   disabled={saving}
                   onClick={() => saveGrade('remediation')}
-                  className="text-xs border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40"
+                  className="text-xs border-slate-300 dark:border-slate-800 text-slate-700 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-950/40"
                 >
                   <AlertCircle size={13} className="mr-1.5" />
                   Request Remediation

@@ -21,15 +21,15 @@ import { api } from '../lib/backend'
 
 const ROLE_COLORS = {
   'Project Manager': 'text-brand-700 border-brand-200',
-  'Field Lead': 'text-emerald-700 border-emerald-200',
+  'Field Lead': 'text-slate-700 border-slate-200',
   UAT: 'text-brand-700 border-brand-200',
-  'Technical Specialist': 'text-amber-700 border-amber-200',
+  'Technical Specialist': 'text-slate-700 border-slate-200',
 }
 
 const PLACEMENT_STATUS = {
-  matched: { label: 'Matched', variant: 'secondary', color: 'text-emerald-700 border-emerald-200' },
+  matched: { label: 'Matched', variant: 'secondary', color: 'text-slate-700 border-slate-200' },
   interviewing: { label: 'Interviewing', variant: 'default', color: 'text-brand-700 border-brand-200' },
-  placed: { label: 'Placed', variant: 'secondary', color: 'text-emerald-700 border-emerald-200' },
+  placed: { label: 'Placed', variant: 'secondary', color: 'text-slate-700 border-slate-200' },
   completed: { label: 'Completed', variant: 'outline', color: 'text-gray-600 border-gray-200' },
 }
 
@@ -150,7 +150,7 @@ export default function Placement() {
         </Card>
         <Card className="dark:border-gray-800">
           <CardContent className="p-4">
-            <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+            <p className="text-2xl font-bold text-slate-600 dark:text-slate-400">
               {placements.filter((p) => p.status === 'placed').length}
             </p>
             <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">Placed</p>
@@ -166,7 +166,7 @@ export default function Placement() {
         </Card>
         <Card className="dark:border-gray-800">
           <CardContent className="p-4">
-            <p className="text-2xl font-bold text-amber-600 dark:text-amber-400">{placements.filter((p) => p.checkin30).length}</p>
+            <p className="text-2xl font-bold text-slate-600 dark:text-slate-400">{placements.filter((p) => p.checkin30).length}</p>
             <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">30-Day Check-ins</p>
           </CardContent>
         </Card>
@@ -221,11 +221,11 @@ export default function Placement() {
                     </div>
                   </div>
                   <div className="mt-3 flex gap-2 text-[10px]">
-                    {placement.checkin30 && <span className="text-emerald-600 font-semibold">30d Done</span>}
+                    {placement.checkin30 && <span className="text-slate-600 font-semibold">30d Done</span>}
                     {!placement.checkin30 && <span className="text-gray-400">30d -</span>}
-                    {placement.checkin60 && <span className="text-emerald-600 font-semibold">60d Done</span>}
+                    {placement.checkin60 && <span className="text-slate-600 font-semibold">60d Done</span>}
                     {!placement.checkin60 && <span className="text-gray-400">60d -</span>}
-                    {placement.checkin90 && <span className="text-emerald-600 font-semibold">90d Done</span>}
+                    {placement.checkin90 && <span className="text-slate-600 font-semibold">90d Done</span>}
                     {!placement.checkin90 && <span className="text-gray-400">90d -</span>}
                   </div>
                 </CardContent>

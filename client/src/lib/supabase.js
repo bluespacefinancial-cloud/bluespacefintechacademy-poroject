@@ -10,6 +10,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js'
+import { parseStoredReference } from './mediaReferences'
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -200,7 +201,7 @@ async function rpc(functionName, parameters = {}) {
 async function signInWithPassword({ email, password }) {
   const { data, error } = await supabase.auth.signInWithPassword({ email, password })
   if (error) {
-    return { data: { user: null, session: null }, error: new ApiError(error.message, { status: error.status ?? 400 }) }
+    return { data: { user: null, session: null }, error: new ApiError(error.message, { status: error.status ?? 400, code: error.code }) }
   }
   if (data.session) {
     storeSession(data.session)
@@ -210,24 +211,21 @@ async function signInWithPassword({ email, password }) {
 }
 
 async function signOut() {
-  const token = localStorage.getItem('bluespace-token')
-  clearSession()
-  if (token) {
-    try {
-      await supabase.auth.signOut()
-    } catch {
-      // Local session is already gone; a failed logout must not block the UI.
-    }
+  // Always clear the SDK session, even if a legacy mirror key is missing.
+  try {
+    const { error } = await supabase.auth.signOut({ scope: 'local' })
+    return { error: error ? new ApiError(error.message, { status: error.status ?? 400, code: error.code }) : null }
+  } finally {
+    clearSession()
+    emit('SIGNED_OUT', null)
   }
-  emit('SIGNED_OUT', null)
-  return { error: null }
 }
 
 async function getSession() {
   const { data, error } = await supabase.auth.getSession()
   if (error) {
     clearSession()
-    return { data: { session: null }, error: new ApiError(error.message, { status: error.status ?? 400 }) }
+    return { data: { session: null }, error: new ApiError(error.message, { status: error.status ?? 400, code: error.code }) }
   }
   if (data.session) {
     storeSession(data.session)
@@ -239,7 +237,7 @@ async function getUser() {
   const { data, error } = await supabase.auth.getUser()
   if (error) {
     clearSession()
-    return { data: { user: null }, error: new ApiError(error.message, { status: error.status ?? 400 }) }
+    return { data: { user: null }, error: new ApiError(error.message, { status: error.status ?? 400, code: error.code }) }
   }
   if (data.user) {
     localStorage.setItem('bluespace-user', JSON.stringify(data.user))
@@ -250,7 +248,7 @@ async function getUser() {
 async function updateUser(attributes = {}) {
   const { data, error } = await supabase.auth.updateUser(attributes)
   if (error) {
-    return { data: { user: null }, error: new ApiError(error.message, { status: error.status ?? 400 }) }
+    return { data: { user: null }, error: new ApiError(error.message, { status: error.status ?? 400, code: error.code }) }
   }
   if (data.user) {
     localStorage.setItem('bluespace-user', JSON.stringify(data.user))
@@ -262,14 +260,14 @@ async function updateUser(attributes = {}) {
 async function resetPasswordForEmail(email, { redirectTo } = {}) {
   const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo })
   return error
-    ? { data: null, error: new ApiError(error.message, { status: error.status ?? 400 }) }
+    ? { data: null, error: new ApiError(error.message, { status: error.status ?? 400, code: error.code }) }
     : { data: null, error: null }
 }
 
-async function resend({ email } = {}) {
-  const { error } = await supabase.auth.resend({ email, type: 'signup' })
+async function resend({ email, options } = {}) {
+  const { error } = await supabase.auth.resend({ email, type: 'signup', options })
   return error
-    ? { data: null, error: new ApiError(error.message, { status: error.status ?? 400 }) }
+    ? { data: null, error: new ApiError(error.message, { status: error.status ?? 400, code: error.code }) }
     : { data: null, error: null }
 }
 
@@ -299,14 +297,57 @@ function onAuthStateChange(callback) {
   }
 }
 
-// ----- Media upload -------------------------------------------------------
+async function changePassword({ currentPassword, newPassword }) {
+  const { data: { user }, error: userError } = await supabase.auth.getUser()
+  if (userError || !user?.email) return { error: new ApiError('Sign in again before changing your password.') }
+  // Reauthenticate without replacing the active browser session or publishing auth events.
+  const verifier = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } })
+  const { error: verificationError } = await verifier.auth.signInWithPassword({ email: user.email, password: currentPassword })
+  if (verificationError) return { error: new ApiError('Your current password is incorrect.') }
+  try {
+    return await updateUser({ password: newPassword })
+  } finally {
+    await verifier.auth.signOut({ scope: 'local' })
+  }
+}
+
+// ----- Media upload and signed playback -----------------------------------
+
+const SIGNED_URL_TTL_SECONDS = 60 * 60
+const signedUrlCache = new Map()
 
 /**
- * Upload one course asset to Supabase Storage.
+ * Resolve a stored media value to a URL the browser can actually load.
+ * External URLs (YouTube, etc.) pass through unchanged. Signed URLs are
+ * cached for slightly less than their lifetime to avoid a request per render.
+ */
+async function resolveMediaUrl(value) {
+  const reference = parseStoredReference(value, SUPABASE_URL)
+  if (!reference) return value || null
+
+  const cacheKey = `${reference.bucket}/${reference.path}`
+  const cached = signedUrlCache.get(cacheKey)
+  if (cached && cached.expiresAt > Date.now() + 30_000) return cached.url
+
+  const { data, error } = await supabase.storage
+    .from(reference.bucket)
+    .createSignedUrl(reference.path, SIGNED_URL_TTL_SECONDS)
+
+  if (error || !data?.signedUrl) return null
+
+  signedUrlCache.set(cacheKey, {
+    url: data.signedUrl,
+    expiresAt: Date.now() + SIGNED_URL_TTL_SECONDS * 1000,
+  })
+  return data.signedUrl
+}
+
+/**
+ * Upload one course asset to a private Supabase Storage bucket.
  *
- * Uses the `media` bucket. The backend validates type/size server-side via
- * Edge Functions or storage policies; the client sends multipart bytes and
- * receives the public URL to store on a course or lesson row.
+ * Storage and table policies validate role and ownership; the client stores
+ * the returned `storage://` reference on the course or lesson row and resolves
+ * it to a signed URL whenever the asset is displayed or played.
  */
 async function uploadMedia(file, kind) {
   if (!file) {
@@ -321,7 +362,9 @@ async function uploadMedia(file, kind) {
   }
   const targetBucket = BUCKET_BY_KIND[kind] || 'media'
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
-  const fileName = `${Date.now()}-${safeName}`
+  const { data: authData, error: authError } = await supabase.auth.getUser()
+  if (authError || !authData.user) return { data: null, error: new ApiError('Sign in before uploading an asset.') }
+  const fileName = `${authData.user.id}/${crypto.randomUUID()}-${safeName}`
 
   try {
     let usedBucket = targetBucket
@@ -332,7 +375,7 @@ async function uploadMedia(file, kind) {
 
     // If specific bucket fails, attempt fallback to unified 'media' bucket
     if (uploadRes.error && targetBucket !== 'media') {
-      const fallbackName = `${kind}/${fileName}`
+      const fallbackName = fileName
       uploadRes = await supabase.storage.from('media').upload(fallbackName, file, {
         cacheControl: '3600',
         upsert: false,
@@ -346,13 +389,13 @@ async function uploadMedia(file, kind) {
       return { data: null, error: new ApiError(uploadRes.error.message, { status: uploadRes.error.status ?? 400 }) }
     }
 
-    const { data: urlData } = supabase.storage.from(usedBucket).getPublicUrl(uploadRes.data.path)
-
     return {
       data: {
         id: uploadRes.data.path,
         kind,
-        url: urlData.publicUrl,
+        bucket: usedBucket,
+        path: uploadRes.data.path,
+        url: `storage://${usedBucket}/${uploadRes.data.path}`,
         mime: file.type,
         bytes: file.size,
         original_name: file.name,
@@ -375,12 +418,14 @@ export const api = {
   from,
   rpc,
   uploadMedia,
+  resolveMediaUrl,
   auth: {
     signInWithPassword,
     signOut,
     getSession,
     getUser,
     updateUser,
+    changePassword,
     resetPasswordForEmail,
     resend,
     onAuthStateChange,

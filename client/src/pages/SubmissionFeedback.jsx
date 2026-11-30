@@ -11,8 +11,8 @@ import { getCurrentProfile } from '../lib/profile'
 
 const SUBMISSION_STATUS_CONFIG = {
   submitted: { label: 'Submitted', variant: 'default', color: 'text-brand-600' },
-  graded: { label: 'Graded', variant: 'secondary', color: 'text-emerald-600' },
-  remediation: { label: 'Remediation Required', variant: 'outline', color: 'text-amber-600' },
+  graded: { label: 'Graded', variant: 'secondary', color: 'text-slate-600' },
+  remediation: { label: 'Remediation Required', variant: 'outline', color: 'text-slate-600' },
   failed: { label: 'Failed', variant: 'destructive', color: 'text-red-600' },
 }
 
@@ -149,7 +149,7 @@ export default function SubmissionFeedback() {
             </div>
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-deep-600">Score</span>
-              <span className={`text-sm font-bold ${submission.score ? 'text-emerald-600' : 'text-gray-600'}`}>
+              <span className={`text-sm font-bold ${submission.score ? 'text-slate-600' : 'text-gray-600'}`}>
                 {submission.score !== null && submission.score !== undefined ? `${submission.score}` : 'Not graded'}
               </span>
             </div>
@@ -174,8 +174,8 @@ export default function SubmissionFeedback() {
               <CardTitle className="text-sm font-bold">Instructor Feedback</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="bg-emerald-50 rounded-lg border border-emerald-100 p-4">
-                <p className="text-sm text-emerald-800 whitespace-pre-wrap">{submission.feedback || 'No detailed feedback provided.'}</p>
+              <div className="bg-slate-50 rounded-lg border border-slate-100 p-4">
+                <p className="text-sm text-slate-800 whitespace-pre-wrap">{submission.feedback || 'No detailed feedback provided.'}</p>
               </div>
               {submission.graded_at && (
                 <div className="flex items-center justify-between pt-2">

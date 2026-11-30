@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bluespace-v3'
+const CACHE_NAME = 'bluespace-v4'
 const SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -35,7 +35,8 @@ self.addEventListener('fetch', (event) => {
   const { request } = event
   const url = new URL(request.url)
 
-  // Only handle same-origin requests
+  // Private data must never enter a shared browser cache, including same-origin Laravel APIs.
+  if (request.method !== 'GET' || request.headers.has('Authorization') || /^\/(api|data|auth|rpc|functions)(\/|$)/.test(url.pathname)) return
   if (url.origin !== self.location.origin) return
 
   // Navigation requests: network-first so deployed updates are immediate, fall back to offline shell
@@ -50,21 +51,6 @@ self.addEventListener('fetch', (event) => {
           return response
         })
         .catch(() => caches.match('/index.html'))
-    )
-    return
-  }
-
-  // API calls (/data/): network-first, fall back to cache
-  if (url.pathname.startsWith('/data/') || url.pathname.startsWith('/auth/') || url.pathname.startsWith('/rpc/')) {
-    event.respondWith(
-      fetch(request).then((response) => {
-        // Clone and cache successful GET responses
-        if (response.ok && request.method === 'GET') {
-          const clone = response.clone()
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone))
-        }
-        return response
-      }).catch(() => caches.match(request))
     )
     return
   }
@@ -101,6 +87,9 @@ self.addEventListener('fetch', (event) => {
     )
     return
   }
+
+  // Cache only public images, fonts and the manifest.
+  if (!/\.(png|jpe?g|webp|svg|gif|ico|woff2?|ttf)$/.test(url.pathname) && url.pathname !== '/manifest.json') return
 
   // Other static assets (images, fonts, manifest)
   event.respondWith(

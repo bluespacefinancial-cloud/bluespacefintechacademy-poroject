@@ -112,7 +112,7 @@ export default function Curriculum() {
         </Card>
         <Card>
           <CardContent className="p-4">
-            <p className="text-2xl font-bold text-emerald-600">{publishedCount}</p>
+            <p className="text-2xl font-bold text-slate-600">{publishedCount}</p>
             <p className="text-xs font-medium uppercase tracking-wider text-gray-500">Published</p>
           </CardContent>
         </Card>

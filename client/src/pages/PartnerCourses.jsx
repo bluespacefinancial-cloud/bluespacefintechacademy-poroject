@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import { useCallback, useEffect, useState } from 'react'
-import { BookOpen, Plus, Send, Trash2, Link as LinkIcon, Upload, Video, Radio, ShieldCheck, CheckCircle2, Clock } from 'lucide-react'
+import { BookOpen, Plus, Send, Trash2, Link as LinkIcon, Upload, Video, ShieldCheck, CheckCircle2, Clock } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card'
 import { Input } from '../components/ui/input'
@@ -336,7 +336,7 @@ export default function PartnerCourses() {
       </div>
 
       {error && <p role="alert" className="rounded-md bg-rose-600 p-3 text-sm text-white font-semibold">{error}</p>}
-      {message && <p role="status" className="rounded-md bg-emerald-600 p-3 text-sm text-white font-semibold">{message}</p>}
+      {message && <p role="status" className="rounded-md bg-slate-600 p-3 text-sm text-white font-semibold">{message}</p>}
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* NEW COURSE DRAFT FORM */}
@@ -588,12 +588,12 @@ export default function PartnerCourses() {
               <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground flex items-center gap-2">
                 {selected.status === 'published' ? (
                   <>
-                    <CheckCircle2 size={14} className="text-emerald-500 shrink-0" />
+                    <CheckCircle2 size={14} className="text-slate-500 shrink-0" />
                     <span>This course is live and published. Students in eligible tracks can access it directly.</span>
                   </>
                 ) : (
                   <>
-                    <Clock size={14} className="text-amber-500 shrink-0" />
+                    <Clock size={14} className="text-slate-500 shrink-0" />
                     <span>This course is under review by the academy leadership.</span>
                   </>
                 )}
@@ -772,7 +772,7 @@ export default function PartnerCourses() {
             )}
 
             {canEdit && (
-              <Button size="sm" onClick={submit} disabled={saving} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2.5">
+              <Button size="sm" onClick={submit} disabled={saving} className="w-full bg-slate-600 hover:bg-slate-700 text-white font-bold text-xs py-2.5">
                 <Send size={13} className="mr-1.5" />
                 {saving ? 'Submitting…' : 'Submit Course for Review'}
               </Button>

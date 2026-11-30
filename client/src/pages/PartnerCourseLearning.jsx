@@ -6,6 +6,7 @@ import { Button } from '../components/ui/button'
 import { api } from '../lib/backend'
 import { getCurrentProfile } from '../lib/profile'
 import MediaPlayer from '../components/MediaPlayer'
+import StorageImage from '../components/StorageImage'
 import { Breadcrumb } from '../components/ui/breadcrumb'
 
 /**
@@ -94,7 +95,7 @@ export default function PartnerCourseLearning() {
       return data
     },
     async save({ userId, lessonId, percent, completed, position }) {
-      await api.from('partner_course_progress').upsert({
+      const { error: saveError } = await api.from('partner_course_progress').upsert({
         course_id: Number(courseId),
         lesson_id: lessonId,
         user_id: userId,
@@ -103,6 +104,7 @@ export default function PartnerCourseLearning() {
         last_position_seconds: position,
         updated_at: new Date().toISOString(),
       }, { onConflict: 'lesson_id,user_id' })
+      if (saveError) throw saveError
     },
   }), [courseId])
 
@@ -124,7 +126,7 @@ export default function PartnerCourseLearning() {
     const { error: certificateError } = await api.rpc('issue_partner_certificate', {
       p_user_id: profile.id,
       p_course_id: Number(courseId),
-      p_final_grade: 100,
+      p_final_grade: null,
     })
     if (certificateError) {
       setError(certificateError.message)
@@ -181,7 +183,7 @@ export default function PartnerCourseLearning() {
       />
       <div className="flex items-center gap-3">
         {course.partners?.logo_url && (
-          <img
+          <StorageImage
             src={course.partners.logo_url}
             alt=""
             className="h-12 w-12 object-contain rounded-lg border border-gray-200 dark:border-gray-800 p-1 bg-white dark:bg-gray-800 shrink-0"
@@ -202,7 +204,7 @@ export default function PartnerCourseLearning() {
         </p>
       )}
       {message && (
-        <p role="status" className="rounded-md bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/50 p-3 text-sm text-emerald-700 dark:text-emerald-300">
+        <p role="status" className="rounded-md bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-900/50 p-3 text-sm text-slate-700 dark:text-slate-300">
           {message}
         </p>
       )}
@@ -286,7 +288,7 @@ export default function PartnerCourseLearning() {
                       }`}
                     >
                       {done ? (
-                        <CheckCircle size={16} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                        <CheckCircle size={16} className="mt-0.5 shrink-0 text-slate-600 dark:text-slate-400" />
                       ) : (
                         <Circle size={16} className="mt-0.5 shrink-0 text-gray-300 dark:text-gray-600" />
                       )}

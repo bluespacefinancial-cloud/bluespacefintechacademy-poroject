@@ -22,8 +22,8 @@ import { api } from '../lib/backend'
 
 const DOMAIN_COLORS = {
   FaaS: 'text-brand-700 border-brand-200',
-  FinCore: 'text-emerald-700 border-emerald-200',
-  FinOps: 'text-amber-700 border-amber-200',
+  FinCore: 'text-slate-700 border-slate-200',
+  FinOps: 'text-slate-700 border-slate-200',
   FinInfra: 'text-slate-700 border-slate-200',
   FinFra: 'text-slate-700 border-slate-200',
 }
@@ -31,8 +31,8 @@ const DOMAIN_COLORS = {
 const STATUS_COLORS = {
   proposed: 'text-gray-600 border-gray-200',
   qualified: 'text-brand-700 border-brand-200',
-  assigned: 'text-amber-700 border-amber-200',
-  completed: 'text-emerald-700 border-emerald-200',
+  assigned: 'text-slate-700 border-slate-200',
+  completed: 'text-slate-700 border-slate-200',
   archived: 'text-slate-600 border-slate-200',
 }
 
@@ -279,7 +279,7 @@ export default function UseCaseAssignment() {
       </div>
 
       {error && <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      {message && <p className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p>}
+      {message && <p className="rounded-md bg-slate-50 p-3 text-sm text-slate-700">{message}</p>}
 
       {editingId === 'new' ? (
         <Card>
@@ -408,7 +408,7 @@ export default function UseCaseAssignment() {
         </Card>
         <Card className="dark:border-gray-800">
           <CardContent className="p-4">
-            <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+            <p className="text-2xl font-bold text-slate-600 dark:text-slate-400">
               {useCases.filter((u) => u.status === 'assigned').length}
             </p>
             <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">Assigned to Squads</p>
@@ -424,7 +424,7 @@ export default function UseCaseAssignment() {
         </Card>
         <Card className="dark:border-gray-800">
           <CardContent className="p-4">
-            <p className="text-2xl font-bold text-amber-600 dark:text-amber-400">
+            <p className="text-2xl font-bold text-slate-600 dark:text-slate-400">
               {useCases.filter((u) => u.sandboxAccess).length}
             </p>
             <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">Sandbox Access</p>

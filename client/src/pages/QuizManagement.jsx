@@ -37,7 +37,7 @@ export default function QuizManagement() {
         <p className="text-sm text-gray-500 dark:text-gray-400">Create assessment questions for student attempts.</p>
       </div>
       {error && <p className="mb-4 rounded bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 p-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
-      {message && <p className="mb-4 rounded bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/50 p-3 text-sm text-emerald-700 dark:text-emerald-300">{message}</p>}
+      {message && <p className="mb-4 rounded bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-900/50 p-3 text-sm text-slate-700 dark:text-slate-300">{message}</p>}
       <Card className="mb-6 dark:border-gray-800">
         <CardHeader>
           <CardTitle className="text-sm">Assessment</CardTitle>

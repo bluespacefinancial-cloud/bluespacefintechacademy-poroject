@@ -4,11 +4,15 @@ import { BookOpen, PlayCircle } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Badge } from '../components/ui/badge'
+import { getCurrentProfile } from '../lib/profile'
 import { api } from '../lib/backend'
+import StorageImage from '../components/StorageImage'
 
 export default function PartnerCatalog() {
   const [courses, setCourses] = useState([])
   const [error, setError] = useState('')
+  const [enrolling, setEnrolling] = useState(null)
+  const [loading, setLoading] = useState(true)
   const navigate = useNavigate()
   useEffect(() => {
     const load = async () => {
@@ -16,14 +20,19 @@ export default function PartnerCatalog() {
       if (loadError) throw loadError
       setCourses(data || [])
     }
-    load().catch((loadError) => setError(loadError.message || 'Unable to load partner courses'))
+    load().catch((loadError) => setError(loadError.message || 'Unable to load partner courses')).finally(() => setLoading(false))
   }, [])
   const enrol = async (courseId) => {
-    const { data: user } = await api.auth.getUser()
-    const { data: profile } = await api.from('users').select('id').eq('email', user.user.email).single()
-    const { error: enrolError } = await api.from('partner_course_enrolments').upsert({ course_id: courseId, user_id: profile.id, status: 'active' }, { onConflict: 'course_id,user_id' })
-    if (enrolError) setError(enrolError.message)
-    else navigate(`/partner-course/${courseId}`)
+    if (enrolling) return
+    setEnrolling(courseId); setError('')
+    try {
+      const profile = await getCurrentProfile()
+      if (!profile) throw new Error('Sign in again before enrolling.')
+      const { error: enrolError } = await api.from('partner_course_enrolments').upsert({ course_id: courseId, user_id: profile.id, status: 'active' }, { onConflict: 'course_id,user_id', ignoreDuplicates: true })
+      if (enrolError) throw enrolError
+      navigate(`/partner-course/${courseId}`)
+    } catch (enrolError) { setError(enrolError.message || 'Unable to enrol in this course. Please try again.') }
+    finally { setEnrolling(null) }
   }
   return (
     <div className="w-full space-y-6">
@@ -40,13 +49,14 @@ export default function PartnerCatalog() {
         </p>
       )}
 
+      {loading && <p role="status" className="text-sm text-muted-foreground">Loading available partner courses…</p>}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {courses.map((course) => (
           <Card key={course.id} className="border border-border bg-card shadow-sm flex flex-col justify-between">
             <CardHeader>
               <div className="flex items-center gap-3">
                 {course.partners?.logo_url && (
-                  <img src={course.partners.logo_url} alt="" className="h-10 w-10 rounded object-contain bg-muted/40 p-1 border border-border" />
+                  <StorageImage src={course.partners.logo_url} alt="" className="h-10 w-10 rounded object-contain bg-muted/40 p-1 border border-border" />
                 )}
                 <div>
                   <CardTitle className="text-sm font-bold text-foreground">{course.title}</CardTitle>
@@ -60,7 +70,7 @@ export default function PartnerCatalog() {
                 <Badge variant="outline" className="w-fit text-[11px] border-border text-muted-foreground">
                   {course.partner_course_lessons?.length || 0} lessons
                 </Badge>
-                <Button className="w-full bg-deep-600 hover:bg-deep-700 text-white font-semibold shadow-sm" onClick={() => enrol(course.id)}>
+                <Button className="w-full bg-deep-600 hover:bg-deep-700 text-white font-semibold shadow-sm" disabled={enrolling !== null} onClick={() => enrol(course.id)}>
                   <PlayCircle size={15} className="mr-2 text-white shrink-0" />
                   <span>Start course</span>
                 </Button>

@@ -153,7 +153,7 @@ export default function MentorClinics() {
       )}
 
       {message && (
-        <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-800">
+        <div role="status" className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-800">
           <p className="font-semibold">Success</p>
           <p className="mt-0.5">{message}</p>
         </div>

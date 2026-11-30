@@ -642,7 +642,7 @@ export default function ModuleEditor() {
       </div>
 
       {error && <p role="alert" className="rounded-md bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 p-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
-      {message && <p role="status" className="rounded-md bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/50 p-3 text-sm text-emerald-700 dark:text-emerald-300">{message}</p>}
+      {message && <p role="status" className="rounded-md bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-900/50 p-3 text-sm text-slate-700 dark:text-slate-300">{message}</p>}
 
       <Card className="border border-border bg-card">
         <CardHeader>
@@ -676,7 +676,7 @@ export default function ModuleEditor() {
                   </SelectContent>
                 </Select>
                 {cohorts.length === 0 && (
-                  <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
+                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                     You are not assigned to a cohort yet. Ask an administrator.
                   </p>
                 )}

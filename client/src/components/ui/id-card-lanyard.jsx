@@ -33,7 +33,7 @@ const CSS = `
 .idcl-rail{
   position:absolute; top:0; width:64px; height:6px;
   transform:translateX(-50%);
-  background:linear-gradient(180deg, #1c1e23, #0b192c);
+  background: #f8fafc;
   border-radius:0 0 4px 4px;
   box-shadow:0 2px 6px rgba(0,0,0,.5);
   pointer-events:none;
@@ -65,25 +65,23 @@ const CSS = `
 }
 .idcl-face::before{
   content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
-  background:
-    linear-gradient(180deg, rgba(255,255,255,.6) 0%, transparent 24%),
-    radial-gradient(rgba(0,0,255,.05) 1px, transparent 1.3px) 0 0/3px 3px;
+  background: #f8fafc;
   mix-blend-mode:multiply; opacity:.6;
 }
 .idcl-face::after{
   content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
-  background:radial-gradient(circle at var(--mx,50%) var(--my,50%), rgba(255,255,255,.7), transparent 40%);
+  background: #f8fafc;
   mix-blend-mode:overlay; opacity:0; transition:opacity .3s ease;
 }
 .idcl-card.idcl-hovering .idcl-face::after{ opacity:1; }
 @media (prefers-reduced-motion: reduce){ .idcl-face::after{ transition:none; } }
 
-.idcl-front{ background:linear-gradient(165deg, var(--idcl-card), var(--idcl-card-2)); align-items:stretch; text-align:left; border:1px solid #d4d8ea; }
-.idcl-back{ background:linear-gradient(165deg, var(--idcl-card-2), var(--idcl-card)); transform:rotateY(180deg); border:1px solid #d4d8ea; }
+.idcl-front{ background: #f8fafc; align-items:stretch; text-align:left; border:1px solid #d4d8ea; }
+.idcl-back{ background: #f8fafc; transform:rotateY(180deg); border:1px solid #d4d8ea; }
 
 .idcl-holo{
   position:absolute; top:14px; bottom:14px; right:5px; width:6px; border-radius:5px;
-  background:repeating-linear-gradient(125deg, #eef1f7 0%, #c2d0f5 10%, #99b4ff 20%, #e7ebf3 30%, #eef1f7 40%);
+  background: #f8fafc;
   background-size:220% 220%;
   animation:idcl-foil 7s linear infinite;
   box-shadow:inset 0 0 0 1px rgba(0,0,0,.1), 0 0 6px rgba(0,0,255,.2);
@@ -111,7 +109,7 @@ const CSS = `
 .idcl-photo svg{ width:100%; height:100%; display:block; }
 .idcl-verified{
   position:absolute; right:-4px; bottom:-4px; width:22px; height:22px; border-radius:50%;
-  background:linear-gradient(160deg, var(--idcl-accent), var(--idcl-accent-dim));
+  background: #f8fafc;
   display:flex; align-items:center; justify-content:center;
   box-shadow:0 2px 6px rgba(0,0,0,.3), 0 0 0 3px var(--idcl-card);
 }
@@ -135,7 +133,7 @@ const CSS = `
 }
 .idcl-footer i{ color:var(--idcl-accent); font-style:normal; margin:0 5px; }
 
-.idcl-stripe{ width:100%; height:28px; background:repeating-linear-gradient(45deg, #0b192c, #0b192c 6px, #162438 6px, #162438 12px); border-radius:3px; margin-bottom:12px; }
+.idcl-stripe{ width:100%; height:28px; background: #f8fafc; border-radius:3px; margin-bottom:12px; }
 .idcl-barcode{ display:flex; align-items:flex-end; gap:2px; height:30px; width:100%; background:#fff; border-radius:3px; padding:0 4px; margin-bottom:8px; overflow:hidden; }
 .idcl-barcode span{ width:2px; background:#0b192c; }
 .idcl-idnum{ margin:0 0 8px; font-family:var(--idcl-font-mono); font-size:9.5px; font-weight:700; color:var(--idcl-card-ink); letter-spacing:.03em; display:flex; justify-content:space-between; font-variant-numeric: tabular-nums; }

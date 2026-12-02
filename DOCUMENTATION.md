@@ -6,6 +6,9 @@
 > are retained as legacy reference only and are not deployed or called by the
 > browser. See README.md for the active workflow and for deployment of updates
 > 14–20. Course media is private and served through short-lived signed URLs.
+> Architecture decisions are recorded in [`docs/adr/`](docs/adr/README.md);
+> deploy, rollback, backup, and launch steps live in
+> [`docs/OPERATIONS.md`](docs/OPERATIONS.md).
 
 The single technical reference for developers, operators, and contributors.
 It covers the architecture, database, security model, API, client integration,
@@ -31,8 +34,11 @@ Start the client at <http://localhost:3000> and open the portal for the role.
 | Administrator | `academy.lead@bluespacefintechacademy.com` | `/admin-login` |
 | Partner | `partner@bluespacefintechacademy.com` | `/partner-login` |
 
-These are local demo credentials. Change or remove them before any shared
-deployment.
+These are local demo credentials seeded by `01_schema.sql` and
+`03_demo_passwords.sql`. They must be disabled or removed before staging or
+production: the password is public in this repository, so an active demo
+administrator is a known-credential login. See the launch checklist in
+[`docs/OPERATIONS.md`](docs/OPERATIONS.md).
 
 `01_schema.sql` seeds additional student and instructor demo accounts for
 richer class data. `12_trim_demo_accounts.sql` removes those extra accounts
@@ -45,7 +51,7 @@ re-runnable: once the accounts are gone, every statement is a no-op.
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 22+ (see `.nvmrc`)
 - A Supabase project with the `database/*.sql` schema applied
 - (Optional) Docker + Docker Compose for a local PostgreSQL/PostgREST stack
 
@@ -183,7 +189,7 @@ From `lms/client/`:
 The client is a Progressive Web App. Build it once and it installs on devices:
 
 - `client/public/manifest.json` — app metadata, icons, standalone display, shortcuts to My Learning and Dashboard
-- `client/public/sw.js` — service worker: caches the SPA shell (index.html, favicons, logos), serves `index.html` for offline navigation, uses network-first with cache fallback for API calls (`/data/`, `/auth/`, `/rpc/`), cache-first for static assets
+- `client/public/sw.js` — service worker: caches the SPA shell (`index.html`, `theme-init.js`, favicons, logos), serves `index.html` for offline navigation, cache-first for static assets. It never caches authenticated API, auth, RPC, or function responses
 - `client/src/main.jsx` — registers the service worker on load, **production only**.
   In dev it unregisters any existing worker and clears its caches, because the
   worker's cache-first static-asset strategy would otherwise serve stale Vite
@@ -200,57 +206,53 @@ BlueSPACE Fintech Academy LMS is a learning management system training Finsoft a
 
 **Tech stack:**
 - **Frontend:** React 18 + Vite + Tailwind CSS + shadcn/ui + Framer Motion + recharts
-- **API/Auth:** Laravel 13 (`backend/`)
-- **Data API:** PostgREST v16 (internal only)
-- **Database:** PostgreSQL 17 with row-level security
-- **Local stack:** Docker Compose (`db` + `rest`)
+- **Auth:** Supabase Auth (GoTrue)
+- **Data API:** Supabase PostgREST, called directly by the browser with the anon key
+- **Database:** Supabase-managed PostgreSQL with row-level security
+- **Storage:** private Supabase Storage buckets with short-lived signed URLs
+- **Server logic:** Supabase Edge Functions (`auth-handler`, `email-service`)
+- **Local stack:** Supabase CLI (`supabase start`), or the legacy Docker Compose `db` + `rest`
 - **Icons:** Lucide React
 - **Notifications:** React Hot Toast
-- **PWA:** Web app manifest + service worker (offline shell, cached API responses)
-- **Deployment:** Vercel (frontend) + Laravel host + managed PostgreSQL/PostgREST
+- **PWA:** Web app manifest + service worker (offline shell; authenticated API responses are never cached)
+- **Deployment:** Vercel (static SPA) + Supabase (Auth, database, storage, functions)
+- **Legacy (not deployed):** Laravel 13 in `backend/`
 
 ---
 
 ## 2. Architecture
 
 ```
-┌─────────────────┐    HTTPS /api    ┌──────────────────┐    HS256 JWT    ┌──────────────────┐
-│   Vercel        │◄────────────────▶│   Laravel 8001   │◄───────────────▶│   PostgREST      │
-│   (Frontend)    │                  │   auth + proxy   │                 │   54330          │
-│                 │                  │                  │                 │                  │
-│ React App       │                  │ AuthStore        │                 │ RLS enforced     │
-│ Tailwind CSS    │                  │ Jwt              │                 │                  │
-│ shadcn/ui       │                  │ DataProxy        │                 │                  │
-└─────────────────┘                  └──────────────────┘                 └────────┬─────────┘
-                                                                                   │ SQL
-                                                                          ┌────────▼─────────┐
-                                                                          │  PostgreSQL 17   │
-                                                                          │  5433, RLS       │
-                                                                          └──────────────────┘
+┌───────────────────────────┐  HTTPS + user JWT   ┌──────────────────────────────┐
+│ Vercel (static SPA)       │◄───────────────────►│ Supabase project             │
+│ React 18 + Vite + PWA     │  anon key + JWT     │  Auth (GoTrue)               │
+│ Tailwind + shadcn/ui      │                     │  PostgREST ──RLS──► Postgres │
+└───────────────────────────┘                     │  Storage (private, signed)   │
+                                                   │  Edge Functions              │
+                                                   │    auth-handler              │
+                                                   │    email-service             │
+                                                   └──────────────────────────────┘
 ```
 
 ### Auth model
 
-- `public.users.password` stores a bcrypt hash. The former hosted auth schema
-  dependency is gone.
-- `POST /api/auth/login` verifies the password, inserts a random 32-byte opaque
-  token (hashed with SHA-256) into `public.auth_tokens`, and returns the raw
-  token to the client. Tokens expire after `LMS_TOKEN_TTL_MINUTES` (default
-  seven days).
-- Every protected request sends `Authorization: Bearer <token>`. The
-  `auth.token` middleware resolves the token, rejects expired or inactive
-  accounts, and attaches the academy profile as `auth_user`.
-- Laravel signs a five-minute HS256 JWT for PostgREST with:
-  `role=authenticated`, `sub=<users.auth_user_id>`, `email=<users.email>`.
-- The React client never receives a PostgREST token, so it cannot alter the
-  role claim.
+- Supabase Auth is the single identity authority. `public.users` stores the
+  academy profile and links to `auth.users` through `auth_user_id`.
+- `client/src/lib/supabase.js` calls `supabase.auth.signInWithPassword`. The SDK
+  persists the session and refreshes the access token automatically.
+- Every PostgREST, Storage, and Edge Function request carries the Supabase user
+  JWT. The database resolves the caller through `auth.uid()` and the helper
+  functions (`current_profile_id()`, `current_profile_role()`).
+- `ProtectedRoute` gates routes by `public.users.type`, but that is convenience
+  only; RLS is the authorization boundary.
+- Edge Functions hold the only `service_role` key. It never reaches the browser.
 
 ### Authorization
 
 PostgreSQL row-level security is the authority for every table read and write.
-Laravel switches to `service_role` only for its own token lookup, application
-creation, and password-reset table operations. Client data requests always run
-as `authenticated` with the caller's `auth_user_id`, so RLS applies unchanged.
+Browser requests run as `authenticated` (or `anon`) with the caller's JWT, so RLS
+applies unchanged. `SECURITY DEFINER` functions set an explicit `search_path` and
+fail closed.
 
 Column-level grants hide `users.password`, `labs.solution_code`, and
 `assessment_questions.correct_answer` from `anon` and `authenticated`.
@@ -259,12 +261,14 @@ Column-level grants hide `users.password`, `labs.solution_code`, and
 
 ## 3. Database Schema & Files
 
-The reproducible database lives in `lms/database/`. Files run once, in filename
-order, when Docker creates the volume:
+The reproducible database lives in `lms/database/`. Files run in version order.
+`database/apply.sh` applies them to an empty database and skips the legacy
+consolidation file; CI runs it on every pull request. Docker Compose still
+applies them once, in filename order, when it creates the volume:
 
 | File | Purpose |
 |------|---------|
-| `00_bootstrap.sql` | PostgREST roles, Laravel role, `auth` schema/functions, extensions |
+| `00_bootstrap.sql` | API roles, `auth` schema helpers, extensions (local/self-hosted; see note below) |
 | `01_schema.sql` | Tables, indexes, triggers, grants, RLS policies, demo data |
 | `02_auth_tokens.sql` | `auth_tokens` and `password_resets` (service-role only) |
 | `03_demo_passwords.sql` | Demo account bcrypt hashes (see Test Logins) |
@@ -296,9 +300,9 @@ Supabase's standard roles and apply only the academy schema/policy files.
 
 - `anon` — unauthenticated PostgREST requests (RLS denies data).
 - `authenticated` — all signed-in users.
-- `service_role` — `BYPASSRLS`, used only by Laravel internals.
+- `service_role` — `BYPASSRLS`, used only by Edge Functions (server-side).
 - `authenticator` — PostgREST's login role; switches to the role above.
-- `lms_service` — Laravel's direct PostgreSQL login.
+- `lms_service` — legacy Laravel login; unused by the live application.
 
 The `auth` schema provides `auth.uid()`, `auth.email()`, `auth.role()`, and
 `auth.jwt()`, which read `request.jwt.claims`. Existing policies use these
@@ -326,8 +330,8 @@ helpers, so the schema and policies carried over unchanged.
 | `audit_logs` | Admin audit trail |
 | `clinics` | Mentor office hours |
 | `academy_applications` | Public applications awaiting review |
-| `auth_tokens` | Opaque Laravel API tokens |
-| `password_resets` | One-use recovery tokens |
+| `auth_tokens` | Legacy Laravel API tokens (unused by the live client) |
+| `password_resets` | Legacy one-use recovery tokens |
 
 ### Partner tables
 
@@ -338,17 +342,30 @@ helpers, so the schema and policies carried over unchanged.
 | `partner_course_lessons` | Lessons within partner courses |
 | `partner_course_enrolments` | Student enrolments in partner courses |
 | `partner_course_progress` | Per-user lesson progress in partner courses |
-| `media_assets` | Uploaded asset index (storage key, URL, MIME, size, checksum, owner). No browser grants — Laravel writes it through `service_role`; clients only receive the returned URL |
+| `media_assets` | Legacy uploaded-asset index. No browser grants; the live client uploads to private Storage buckets and stores a `storage://` reference on the row |
 
 ### Changing the schema
 
-Add a new sequential file, for example `database/12_add_something.sql`. Never
+Add a new sequential file, for example `database/21_add_something.sql`. Never
 edit a file that has already been applied to a shared environment.
+
+For an existing database, apply only the new file:
 
 ```bash
 docker compose exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
-  < database/12_add_something.sql
+  < database/21_add_something.sql
 ```
+
+For an empty database or a CI check, `database/apply.sh` applies every file in
+version order and `database/test.sh` runs the policy tests:
+
+```bash
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres ./database/apply.sh
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres ./database/test.sh
+```
+
+There is no migration ledger yet; see
+[ADR 0004](docs/adr/0004-database-change-management.md).
 
 `00_bootstrap.sql` grants `ALL` on new tables to `anon` and `authenticated`
 through `ALTER DEFAULT PRIVILEGES`. A table-level grant overrides column-level
@@ -438,9 +455,14 @@ and do not describe this schema. Do not run `php artisan migrate` here.
 
 ---
 
-## 5. Laravel API
+## 5. Legacy Laravel API (not deployed)
 
-The complete surface is in `backend/routes/api.php`.
+> This tier is retained for reference only. The browser does not call it, it is
+> not deployed, and its token store is not synchronised with Supabase Auth. Do
+> not add features here. See [`backend/README.md`](backend/README.md) and
+> [ADR 0001](docs/adr/0001-supabase-as-the-backend.md).
+
+The historical surface is in `backend/routes/api.php`.
 
 ### Controllers
 
@@ -528,8 +550,9 @@ cd backend
 
 ## 6. Client Integration
 
-`client/src/lib/backend.js` is the only transport layer. It exposes a small
-query-builder API so page code stays unchanged:
+`client/src/lib/backend.js` is the canonical import path, kept so pages did not
+need to change; it re-exports `client/src/lib/supabase.js`, which is the actual
+transport. Together they expose a small query-builder API:
 
 ```js
 import { api } from '../lib/backend'
@@ -645,10 +668,12 @@ than decorative colour. Dark mode is supported: `tailwind.config.js` uses
 and a `DarkModeToggle` lives in the top bar. Saved preference persists in
 `localStorage` under `bluespace-dark-mode`.
 
-- `client/index.html` runs a tiny inline script **before first paint** that
-  applies the saved `dark` class and `color-scheme`, so dark users never see a
-  light flash. `AuthContext` then keeps the class and `documentElement.style.colorScheme`
-  in sync, and mirrors changes across tabs via the `storage` event.
+- `client/public/theme-init.js` runs **before first paint** (loaded from
+  `client/index.html`) and applies the saved `dark` class and `color-scheme`, so
+  dark users never see a light flash. It is a static file rather than an inline
+  script so the CSP can use `script-src 'self'`. `AuthContext` then keeps the
+  class and `documentElement.style.colorScheme` in sync, and mirrors changes
+  across tabs via the `storage` event.
 - `DarkModeToggle` is a real `role="switch"` with `aria-checked`; the knob sits
   over the inactive icon so the visible icon always shows the target mode.
   Space/Enter toggle it like any button.
@@ -751,7 +776,9 @@ client/
     │   │   └── Sidebar.jsx
     │   └── certificate/     # ProfessionalCertificate + verification view
     ├── lib/
-    │   ├── backend.js       # Laravel API client + query builder
+    │   ├── backend.js       # Canonical import path; re-exports supabase.js
+    │   ├── supabase.js      # Supabase transport, auth, signed media, query builder
+    │   ├── mediaReferences.js # storage:// reference parsing and normalization
     │   ├── profile.js       # Profile column list and lookup
     │   ├── deadlines.js     # Deadline formatting helpers
     │   ├── csv.js           # RFC 4180 CSV export helper
@@ -763,9 +790,10 @@ client/
 
 ```
 lms/
-├── backend/        # Laravel API, auth, PostgREST proxy, certificate script
-├── database/       # Reproducible PostgreSQL bootstrap (sequential files)
-├── docs/           # Design system source of truth
+├── backend/        # Legacy Laravel reference — not deployed
+├── database/       # Sequential SQL schema, policy tests, apply/test scripts
+├── docs/           # Design system, ADRs, operations runbook
+├── .github/        # CI, Dependabot, PR and issue templates
 ├── assets/brand/   # Brand source assets
 ├── README.md       # Product overview and quick start
 ├── DOCUMENTATION.md
@@ -794,28 +822,32 @@ list are in [Test Logins](#test-logins).
 
 ### Adding an account
 
-1. Submit `/register`, or call `POST /api/auth/apply`.
+1. Submit `/register`; the client calls the `auth-handler` Edge Function, which
+   uses the `submit_academy_application` RPC to create the auth user and pending
+   profile atomically.
 2. An Administrator reviews the application at `/applications`.
-3. Approval creates or activates the matching `public.users` row and enrols
-   students in the selected cohort/track.
+3. Approval activates the matching `public.users` row and enrols students in the
+   selected cohort/track.
 
-For a manual account, insert a profile with a bcrypt password and an
-`auth_user_id`:
+For a manual account, create the identity in Supabase Auth (dashboard or Admin
+API), then link the academy profile to it:
 
 ```sql
-INSERT INTO public.users (auth_user_id, name, email, password, type, is_active, avatar)
+INSERT INTO public.users (auth_user_id, name, email, type, is_active, avatar)
 VALUES (
-  gen_random_uuid(),
+  '<auth-user-uuid>',
   'New User',
   'new@user.com',
-  crypt('<set-a-strong-password>', gen_salt('bf')),
   'Student',
   1,
   '/avatars/student.png'
 );
 ```
 
-Without `is_active = 1`, login fails with "This account has been deactivated."
+`public.users.password` is legacy: Supabase Auth owns credentials.
+
+Without a matching `auth_user_id` the profile is unprovisioned, and without
+`is_active = 1` login fails with "This account has been deactivated."
 
 ---
 
@@ -823,43 +855,49 @@ Without `is_active = 1`, login fails with "This account has been deactivated."
 
 | Issue | Cause | Fix |
 |-------|-------|-----|
-| Login 500 with `could not find driver` | PHP missing `pdo_pgsql` | Use `./bin/artisan`, or install `php8.3-pgsql` |
-| Login 500 with `password authentication failed` | `.env` password does not match `00_bootstrap.sql` | Set `DB_PASSWORD` in `backend/.env` to the `lms_service` password defined in `database/00_bootstrap.sql`, and keep `docker-compose.yml` in sync |
-| PostgREST returns 401 for every request | `PGRST_JWT_SECRET` differs between compose and Laravel | Set the same value in `lms/.env` and `backend/.env`, then restart both |
-| Data request returns `[]` unexpectedly | RLS policy or wrong role | Check the signed-in profile's `type` and `is_active` |
-| `select('*')` on `users` fails | `password` is not in the column grant | Use `PROFILE_COLUMNS` from `lib/profile.js` |
+| "Supabase is not configured" console warning | Env missing at build time | Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, then rebuild |
+| Login succeeds, then "not provisioned" | Auth user has no matching `public.users` row, or `type` is NULL | Link `auth_user_id`, set `type` |
 | "This account has been deactivated" | `is_active = 0` | Set `is_active = 1` |
-| "This account is not provisioned" | `type` is NULL or wrong portal | Set `type` to Student/Instructor/Administrator/Partner |
+| Data request returns `[]` unexpectedly | RLS policy or wrong role | Check the caller's profile `type` and `is_active`, and inspect the policy |
+| `select('*')` on `users` fails | `password` is excluded from the column grant | Use `PROFILE_COLUMNS` from `lib/profile.js` |
+| Media 400/403 or a blank player | Private bucket, expired/missing signed URL, or upload policy | Check bucket policies and `resolveMediaUrl`; never make buckets public |
 | Build fails on embedded selects | Column missing from the joined table | Join `enrolments` for `track`; it is not on `users` |
-| Password reset email missing | `MAIL_MAILER=log` | Read `backend/storage/logs/laravel.log`, or configure SMTP |
-| Portable PHP wrapper fails | `.php-ext` missing | Run `backend/scripts/install-php-pgsql-local.sh` |
+| Stale UI after a deploy | Old service worker or HTTP cache | Hard reload; bump `CACHE_NAME` in `sw.js`; dev unregisters workers |
+| Password-reset email missing | Supabase Auth SMTP not configured | Configure SMTP in the Supabase dashboard and check Auth logs |
+| Certificate not issued | Capstone has not passed panel review | Complete panel review; the gate is enforced in the database |
+| Database test fails with `permission denied` | Expected for `anon` after update 20 | Treat denial as a pass; verify the grant was intentional |
 
 ---
 
 ## 11. Deployment Checklist
 
-- [ ] Provision PostgreSQL 17 and apply `database/*.sql` in order
-- [ ] Run PostgREST privately with the same `PGRST_JWT_SECRET` as Laravel
-- [ ] Deploy `backend/` with PHP 8.3, `pdo_pgsql`, and `composer install --no-dev`
-- [ ] Raise PHP `upload_max_filesize` (200M) and `post_max_size` (210M), and Nginx `client_max_body_size`, to match the media allow-list
-- [ ] Set `APP_URL`, database credentials, `POSTGREST_URL`, and mail settings
-- [ ] Change every development password and rotate the JWT secret
-- [ ] Set `LMS_FRONTEND_URL` and `CORS_ALLOWED_ORIGINS` to the production origin
-- [ ] Build the client with `VITE_API_URL=https://<api-host>/api`
-- [ ] Deploy the client to Vercel
-- [ ] Create at least one active Administrator account
-- [ ] Never commit `.env` files, JWTs, or database passwords
+- [ ] Provision the production Supabase project and apply updates 14–20 in order
+- [ ] Deploy the tracked `auth-handler` and `email-service` Edge Functions with their secrets
+- [ ] Configure Supabase Auth SMTP, site URL, redirect URLs, and staff MFA
+- [ ] Keep media buckets private (`20_private_media_and_learning_scope.sql`)
+- [ ] Disable or remove demo accounts; the shared demo password must not work
+- [ ] Create at least one real Administrator account with MFA
+- [ ] Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in Vercel, then build
+- [ ] Confirm which `vercel.json` the project uses and that security headers are live
+- [ ] Tag the deployed commit and update `CHANGELOG.md`
+- [ ] Take a database backup and complete a restore drill
+- [ ] Never commit `.env` files, JWTs, service-role keys, or database passwords
+
+Full release, rollback, backup, and launch procedure:
+[`docs/OPERATIONS.md`](docs/OPERATIONS.md).
 
 ---
 
 ## 12. Contributing
 
-1. Create a branch from `main`.
-2. Make changes.
-3. Run `npm run build` and `npm run lint` in `client/`.
-4. For PHP changes, run `vendor/bin/pint --dirty --format agent` in `backend/`.
-5. Test database changes against a fresh `docker compose down -v && docker compose up -d`.
-6. Commit with a descriptive message and open a pull request.
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for setup, branch and commit
+conventions, and the database rules. In short:
+
+1. Branch from `main`.
+2. Run `npm run lint`, `npm test`, and `npm run build` in `client/`.
+3. For schema changes, run `./database/apply.sh` against a clean database and
+   `./database/test.sh`, and add a new sequential file.
+4. Open a pull request; CI must be green. Do not add features to `backend/`.
 
 ---
 
@@ -869,20 +907,28 @@ Without `is_active = 1`, login fails with "This account has been deactivated."
 |------|---------|
 | `database/00_bootstrap.sql` | Roles, auth schema/functions, extensions |
 | `database/01_schema.sql` | Full academy schema, data, grants, RLS |
-| `database/02_auth_tokens.sql` | Laravel token and reset tables |
+| `database/02_auth_tokens.sql` | Legacy Laravel token and reset tables |
 | `database/03_demo_passwords.sql` | Demo bcrypt hashes |
-| `docker-compose.yml` | PostgreSQL and PostgREST services |
-| `backend/routes/api.php` | Complete API surface |
-| `backend/app/Http/Controllers/AuthController.php` | Auth, applications, password reset |
-| `backend/app/Http/Controllers/DataProxyController.php` | RLS-preserving PostgREST proxy |
-| `backend/app/Http/Controllers/MediaController.php` | Course-asset upload, validation and `media_assets` index |
-| `backend/php/uploads.ini` | Upload size limits loaded by `backend/bin/artisan` |
+| `docker-compose.yml` | Legacy local PostgreSQL/PostgREST stack (not on the live client path) |
+| `database/apply.sh` | Apply the schema to an empty database (used by CI) |
+| `database/test.sh` | Run the policy/workflow checks (used by CI) |
+| `.github/workflows/ci.yml` | Client lint/test/build, fresh database build, credential scan |
+| `docs/OPERATIONS.md` | Release, rollback, backup, monitoring and launch runbook |
+| `docs/adr/` | Architecture decision records |
+| `backend/README.md` | Legacy backend notice (not deployed) |
+| `backend/routes/api.php` | Legacy Laravel API surface (not deployed) |
+| `backend/app/Http/Controllers/AuthController.php` | Legacy auth, applications, password reset |
+| `backend/app/Http/Controllers/DataProxyController.php` | Legacy PostgREST proxy |
+| `backend/app/Http/Controllers/MediaController.php` | Legacy media upload endpoint |
+| `backend/php/uploads.ini` | Legacy upload size limits |
 | `database/09_media_assets.sql` | `media_assets` plus partner lesson media columns |
 | `database/10_partner_enrolment_scope.sql` | Partner enrolment RLS scoped to the caller's own courses |
 | `database/11_partner_profile_update.sql` | Partner organisation profile update policy and column guard |
-| `backend/app/Support/AuthStore.php` | Service-role data access and sessions |
-| `backend/app/Support/Jwt.php` | PostgREST JWT signing |
-| `client/src/lib/backend.js` | Client transport and query builder |
+| `backend/app/Support/AuthStore.php` | Legacy service-role sessions |
+| `backend/app/Support/Jwt.php` | Legacy PostgREST JWT signing |
+| `client/src/lib/backend.js` | Canonical import path; re-exports `supabase.js` |
+| `client/src/lib/supabase.js` | Supabase transport, auth, uploads, signed media |
+| `client/src/lib/mediaReferences.js` | `storage://` reference parsing/normalization |
 | `client/src/components/MediaUpload.jsx` | Inline authoring upload control (image, caption, audio, video) |
 | `client/src/context/AuthContext.jsx` | Auth provider, fail-closed guard |
 | `client/src/pages/Login.jsx` | Four role-based login portals |
@@ -921,6 +967,16 @@ Without `is_active = 1`, login fails with "This account has been deactivated."
 - The legacy Laravel controllers for labs, submissions, placements,
   certifications and reports are unrouted and inconsistent with the current
   token auth; do not expose them without a dedicated authorization pass.
+- There is no migration ledger. Ordered SQL plus CI is the current process; see
+  [ADR 0004](docs/adr/0004-database-change-management.md).
+- Test coverage is concentrated in the business-rule unit tests
+  (`client/tests/`) and the database policy checks. There are no component or
+  browser end-to-end tests yet.
+- No error tracking or uptime monitoring is wired into the app; the operations
+  runbook lists what to add.
+- Several page components exceed 800 lines (`ModuleEditor`, `ProfileSettings`,
+  `MediaPlayer`) and should be split before further feature work.
+- The project is JavaScript, not TypeScript, and has no coverage threshold.
 
 ### Quality-of-life features added
 
@@ -955,90 +1011,93 @@ Without `is_active = 1`, login fails with "This account has been deactivated."
   secret column must `REVOKE ALL` from `anon`/`authenticated` and re-grant the
   safe columns, as `08_column_grants.sql` does.
 - **`media_assets` is backend-only.** `09_media_assets.sql` revokes the
-  bootstrap default grants from `anon` and `authenticated`; uploads are written
-  by Laravel under `service_role`. Stored filenames are generated, not taken
-  from the request, and MIME/size are validated per kind before any bytes are
-  indexed. Clients only store the URL returned by `POST /api/media`.
+  bootstrap default grants from `anon` and `authenticated`. The live client
+  uploads directly to private Storage buckets; the `storage://` reference is
+  stored on the course/lesson row. Stored filenames are generated
+  (`crypto.randomUUID()` plus a sanitised name), never taken verbatim from the
+  request, and bucket policies validate role, path and MIME type. The legacy
+  Laravel `POST /api/media` endpoint is not part of the live path.
 - **Audit rows are trigger-written.** Clients have `SELECT` only (Administrators)
   and cannot forge or erase history.
 - **Deactivated accounts are blocked at both layers** — RLS returns no rows and
   `AuthContext` clears the session.
-- **Rotate the JWT secret** if it is ever shared outside Laravel/PostgREST.
-- **CSP headers** are emitted by `SecurityHeaders` middleware on every response
-  (default-src 'self', script-src 'self', style-src 'self' 'unsafe-inline',
-  frame-ancestors 'none', plus HSTS over HTTPS).
+- **Rotate the legacy PostgREST JWT secret** if it is ever shared. The live
+  client uses Supabase anon keys and user JWTs, not a shared HS256 secret.
+- **CSP and related headers** are emitted by Vercel (the `headers` block in
+  `vercel.json` and `client/vercel.json`): `script-src 'self'` (no inline
+  scripts or eval), `style-src 'self' 'unsafe-inline'` (Tailwind/Radix inline
+  styles), `frame-ancestors 'none'`, HSTS, `nosniff`, and a strict referrer
+  policy. Update both configs together.
 - **Failed logins** are logged at warning level (email and IP, never the
   password) for security visibility.
 - **Token revocation:** changing a password or email via `updateUser` revokes
   every bearer token issued to that account, so a stolen session cannot survive
   a credential change.
-- **Token lifetime** is `LMS_TOKEN_TTL_MINUTES` (default 10080 = 7 days) and the
-  bearer token lives in `localStorage`. For a controlled cohort this is an
-  accepted residual risk mitigated by a strict CSP and short session TTL; for a
-  public launch, move to `HttpOnly` cookies and shorten the TTL before going
-  live.
+- **Session lifetime** is managed by Supabase Auth. The SDK persists the
+  session in `localStorage`; the app adds a 30-minute inactivity logout and a
+  strict CSP. For a controlled cohort this is an accepted residual risk; for a
+  public launch, move to `HttpOnly` cookies and shorten the access-token TTL.
 
 ---
 
 ## 15. Hosting Approach
 
-The application is deployed as two independent tiers:
+The live system has two hosted parts: a static frontend on Vercel and a Supabase
+project. The Laravel host described in earlier revisions is retired.
 
-### Tier 1 — Frontend (Vercel)
+### Frontend — Vercel
 
-The React SPA is built with Vite and deployed to Vercel. `client/vercel.json`
-configures the build command, output directory (`dist`), and SPA rewrites
-(`/**` → `/index.html`). The build compiles `VITE_API_URL` into the bundle, so
-the production frontend must be rebuilt (not just re-configured) when the API
-origin changes.
+The React SPA is built with Vite and served as static files. The canonical
+configuration is the repository-root `vercel.json` (`npm --prefix client ci`,
+`npm --prefix client run build`, output `client/dist`). `client/vercel.json`
+carries the same settings for a Vercel project whose Root Directory is `client`.
+Confirm which one the project uses and keep the security-header blocks identical.
 
-Build once, deploy many: the PWA service worker (`client/public/sw.js`) caches
-the SPA shell and serves `index.html` for offline navigation, with
-network-first fallback for API calls.
+`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are compiled into the bundle, so
+the frontend must be rebuilt when either changes. They are public values; never
+place a service-role key or database password in a `VITE_*` variable.
 
-### Tier 2 — Backend API (Laravel host)
+The security headers live in the `headers` block of both configs: CSP (no inline
+scripts or eval), HSTS, `nosniff`, `DENY` framing, strict referrer policy, and a
+restrictive permissions policy. `theme-init.js` is a static file so the CSP can
+avoid `script-src 'unsafe-inline'`. `sw.js` and `index.html` are served with
+`must-revalidate` so a deploy is picked up immediately.
 
-The Laravel API runs on a PHP 8.3 host with `pdo_pgsql`. Supported platforms
-include Laravel Cloud, a VPS, or any PHP-FPM host. The backend is never
-exposed without HTTPS in production.
+If the Supabase project uses a custom domain or a non-`supabase.co` host, add it
+to `connect-src` (and `wss:` for realtime) in **both** configs. Set the Vercel
+project's Node version to 22 to match `.nvmrc` and the `engines` field.
 
-Required runtime:
-- PHP 8.3 + `pdo_pgsql` extension
-- Composer dependencies (`composer install --no-dev`)
-- `backend/php/uploads.ini` loaded (200 MB upload limit)
-- Nginx `client_max_body_size` matching the PHP limit (210 MB `post_max_size`)
-- Environment variables from `backend/.env` (never committed)
+### Data, auth, storage, functions — Supabase
 
-### Data layer (PostgreSQL 17 + PostgREST)
-
-PostgreSQL 17 holds the academy schema, data, grants, and RLS policies
-(`database/*.sql`, applied in order). PostgREST v16 is the internal data API;
-it is **not** exposed to the internet. Only Laravel talks to PostgREST,
-signing a short-lived HS256 JWT per request.
-
-PostgreSQL can be self-hosted or managed (RDS, Cloud SQL, etc.). PostgREST
-must run privately, reachable only from the Laravel host, with the same
-`PGRST_JWT_SECRET` as Laravel.
+- **Auth:** Supabase Auth owns identities. Configure SMTP and staff MFA in the
+  Supabase dashboard before launch.
+- **Database:** the academy schema, grants, triggers, and RLS policies from
+  `database/*.sql`. Apply them in version order; see §3.
+- **Storage:** private buckets (`videos`, `audio`, `captions`, `thumbnails`,
+  `media`). The client uploads with the user JWT and stores `storage://` refs.
+- **Edge Functions:** deploy the tracked `supabase/functions/auth-handler` and
+  `supabase/functions/email-service`. Their secrets (`SUPABASE_SERVICE_ROLE_KEY`,
+  `RESEND_API_KEY`, `EMAIL_FROM`, `APP_ORIGIN`, `ADMIN_NOTIFY_EMAIL`) belong in
+  Supabase function secrets.
 
 ### Network topology
 
 ```
-Browser (Vercel)  ──HTTPS /api──▶  Laravel API (PHP host)  ──HS256 JWT──▶  PostgREST (private)
-                                                                                      │
-                                                                                      ▼ SQL + RLS
-                                                                              PostgreSQL 17 (private)
+Browser ──HTTPS──▶ Vercel static SPA
+   │
+   └──HTTPS + user JWT──▶ Supabase ──▶ PostgREST ──▶ PostgreSQL (RLS)
+                                   ├─▶ Storage (private, signed URLs)
+                                   └─▶ Edge Functions (service_role, server-side)
 ```
-
-CORS must list the production Vercel origin in `CORS_ALLOWED_ORIGINS` with
-`supports_credentials: true` so bearer-auth cross-origin fetches work.
 
 ### Environment variable summary
 
-| Tier | Key variables |
-|------|--------------|
-| Frontend | `VITE_API_URL=https://<api-host>/api` |
-| Backend | `APP_URL`, `DB_*`, `POSTGREST_URL`, `PGRST_JWT_SECRET`, `LMS_FRONTEND_URL`, `LMS_TOKEN_TTL_MINUTES`, `LMS_RECOVERY_TTL_MINUTES`, `CORS_ALLOWED_ORIGINS`, `MAIL_*` |
-| Compose (local only) | `POSTGRES_PASSWORD`, `PGRST_JWT_SECRET`, `LMS_DB_PORT`, `LMS_REST_PORT` |
+| Location | Key variables |
+|----------|---------------|
+| Vercel (build) | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` |
+| Supabase Edge Function secrets | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`, `APP_ORIGIN`, `RESEND_API_KEY`, `EMAIL_FROM`, `ADMIN_NOTIFY_EMAIL` |
+| Local Supabase CLI | `.env` used by `supabase start`; never commit it |
+| Legacy Compose only | `PGRST_JWT_SECRET`, `LMS_DB_PORT`, `LMS_REST_PORT` |
 
 Never commit `.env` files, JWTs, or database passwords.
 
@@ -1062,6 +1121,11 @@ Still required before launch:
   only if Phase 2 verification passes.
 - **Demo credentials:** the shared `BlueSpace2026!` password must be changed or
   removed before any external account can log in.
-- **GitHub PAT:** the exposed PAT must be revoked before launch.
+- **GitHub PAT:** the token previously embedded in the Git remote URL must be
+  rotated at GitHub, not just removed from the URL.
 - **Migrations:** apply updates 14–20 to the hosted Supabase project and deploy
-  the tracked `auth-handler` and `email-service` functions.
+  the tracked `auth-handler` and `email-service` functions before the matching
+  client build.
+- **CI and headers:** lint/test/build, the fresh-database policy checks, the
+  credential scan, and the Vercel security headers are in the repository;
+  confirm they are green on the deploy commit.

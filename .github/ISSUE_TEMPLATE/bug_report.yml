@@ -1,0 +1,52 @@
+name: Bug report
+description: Something in the academy platform is broken or behaving unexpectedly.
+title: '[Bug]: '
+labels: ['bug', 'needs-triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include passwords, access tokens, learner personal data, or production keys.
+        Report security issues privately as described in SECURITY.md.
+  - type: dropdown
+    id: role
+    attributes:
+      label: Role
+      options:
+        - Student
+        - Instructor
+        - Partner
+        - Administrator
+        - Signed out / public
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Local, preview, or production; include the URL or deploy commit if known.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Sign in as ...
+        2. Open ...
+        3. Click ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: Include the exact error text and browser console output. Redact tokens and personal data.
+    validations:
+      required: true

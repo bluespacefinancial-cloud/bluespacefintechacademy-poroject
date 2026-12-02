@@ -1,0 +1,29 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /client
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      client-production:
+        dependency-type: production
+      client-development:
+        dependency-type: development
+    commit-message:
+      prefix: chore(deps)
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: chore(ci)
+
+  # The Laravel backend is legacy and not deployed; enable this only if it is
+  # revived.
+  # - package-ecosystem: composer
+  #   directory: /backend
+  #   schedule:
+  #     interval: monthly

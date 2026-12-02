@@ -17,6 +17,6 @@
     "api": "cd backend && ./bin/artisan serve --host=127.0.0.1 --port=8001"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22.0.0"
   }
 }

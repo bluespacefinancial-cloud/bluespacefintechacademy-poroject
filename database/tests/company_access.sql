@@ -43,12 +43,14 @@ BEGIN
  DELETE FROM public.partner_courses WHERE id=a;
  GET DIAGNOSTICS changed=ROW_COUNT;
  IF changed<>0 THEN RAISE EXCEPTION 'TEST FAILED: submitted course deleted'; END IF;
- BEGIN
-  INSERT INTO storage.objects(bucket_id,name,owner) VALUES ('media','not-scoped/test-upload.mp4',auth.uid());
-  RAISE EXCEPTION 'TEST FAILED: unscoped asset upload accepted';
- EXCEPTION WHEN insufficient_privilege THEN NULL;
- END;
- INSERT INTO storage.objects(bucket_id,name,owner) VALUES ('media',auth.uid()::text||'/test-upload.mp4',auth.uid());
+ IF to_regclass('storage.objects') IS NOT NULL THEN
+  BEGIN
+   INSERT INTO storage.objects(bucket_id,name,owner) VALUES ('media','not-scoped/test-upload.mp4',auth.uid());
+   RAISE EXCEPTION 'TEST FAILED: unscoped asset upload accepted';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  INSERT INTO storage.objects(bucket_id,name,owner) VALUES ('media',auth.uid()::text||'/test-upload.mp4',auth.uid());
+ END IF;
 END $$;
 RESET ROLE;
 SELECT set_config('request.jwt.claims','{}',true);
@@ -71,4 +73,4 @@ DO $$ BEGIN
  END;
 END $$;
 ROLLBACK;
-\echo 'Company access checks passed: isolated drafts and enrolments, review lock, no self-publication, scoped uploads and fail-closed RPCs.'
+\echo 'Company access checks passed: isolated drafts and enrolments, review lock, no self-publication, fail-closed RPCs (Storage upload checks skipped when storage.objects is absent).'

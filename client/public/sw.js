@@ -1,7 +1,8 @@
-const CACHE_NAME = 'bluespace-v4'
+const CACHE_NAME = 'bluespace-v5'
 const SHELL_ASSETS = [
   '/',
   '/index.html',
+  '/theme-init.js',
   '/manifest.json',
   '/favicon.png',
   '/favicon.svg',

@@ -42,17 +42,9 @@ export class ApiError extends Error {
 
 const authListeners = new Set()
 
-function storeSession(session) {
-  if (!session?.access_token || !session?.user) return
-  localStorage.setItem('bluespace-token', session.access_token)
-  localStorage.setItem('bluespace-user', JSON.stringify(session.user))
-}
-
-function clearSession() {
-  localStorage.removeItem('bluespace-token')
-  localStorage.removeItem('bluespace-user')
-}
-
+// Session persistence is owned by the Supabase SDK. Do not mirror the access
+// token into additional localStorage keys: it adds an XSS target and can drift
+// from the SDK's own stored session.
 function emit(event, session) {
   for (const listener of authListeners) {
     try {
@@ -204,7 +196,6 @@ async function signInWithPassword({ email, password }) {
     return { data: { user: null, session: null }, error: new ApiError(error.message, { status: error.status ?? 400, code: error.code }) }
   }
   if (data.session) {
-    storeSession(data.session)
     emit('SIGNED_IN', data.session)
   }
   return { data: { user: data.user, session: data.session }, error: null }
@@ -216,7 +207,6 @@ async function signOut() {
     const { error } = await supabase.auth.signOut({ scope: 'local' })
     return { error: error ? new ApiError(error.message, { status: error.status ?? 400, code: error.code }) : null }
   } finally {
-    clearSession()
     emit('SIGNED_OUT', null)
   }
 }
@@ -224,11 +214,7 @@ async function signOut() {
 async function getSession() {
   const { data, error } = await supabase.auth.getSession()
   if (error) {
-    clearSession()
     return { data: { session: null }, error: new ApiError(error.message, { status: error.status ?? 400, code: error.code }) }
-  }
-  if (data.session) {
-    storeSession(data.session)
   }
   return { data: { session: data.session ?? null }, error: null }
 }
@@ -236,11 +222,7 @@ async function getSession() {
 async function getUser() {
   const { data, error } = await supabase.auth.getUser()
   if (error) {
-    clearSession()
     return { data: { user: null }, error: new ApiError(error.message, { status: error.status ?? 400, code: error.code }) }
-  }
-  if (data.user) {
-    localStorage.setItem('bluespace-user', JSON.stringify(data.user))
   }
   return { data: { user: data.user ?? null }, error: null }
 }
@@ -251,7 +233,6 @@ async function updateUser(attributes = {}) {
     return { data: { user: null }, error: new ApiError(error.message, { status: error.status ?? 400, code: error.code }) }
   }
   if (data.user) {
-    localStorage.setItem('bluespace-user', JSON.stringify(data.user))
     emit('USER_UPDATED', { user: data.user })
   }
   return { data: { user: data.user, profile: data.user }, error: null }
@@ -274,13 +255,10 @@ async function resend({ email, options } = {}) {
 function onAuthStateChange(callback) {
   const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_IN' && session) {
-      storeSession(session)
       emit('SIGNED_IN', session)
     } else if (event === 'SIGNED_OUT') {
-      clearSession()
       emit('SIGNED_OUT', null)
     } else if (event === 'TOKEN_REFRESHED' && session) {
-      storeSession(session)
       emit('TOKEN_REFRESHED', session)
     } else if (event === 'PASSWORD_RECOVERY') {
       emit('PASSWORD_RECOVERY', session ?? null)

@@ -2,13 +2,18 @@
 BEGIN;
 SELECT set_config('request.jwt.claims','{}',true);
 SET LOCAL ROLE anon;
-DO $$ BEGIN
- IF EXISTS(SELECT 1 FROM public.modules) THEN RAISE EXCEPTION 'TEST FAILED: anonymous module access'; END IF;
- IF EXISTS(SELECT 1 FROM public.lessons) THEN RAISE EXCEPTION 'TEST FAILED: anonymous lesson access'; END IF;
- IF EXISTS(SELECT 1 FROM public.assessments) THEN RAISE EXCEPTION 'TEST FAILED: anonymous assessment access'; END IF;
- IF EXISTS(SELECT 1 FROM public.announcements) THEN RAISE EXCEPTION 'TEST FAILED: anonymous announcement access'; END IF;
- IF EXISTS(SELECT 1 FROM public.live_classes) THEN RAISE EXCEPTION 'TEST FAILED: anonymous live-class access'; END IF;
- IF EXISTS(SELECT 1 FROM public.partners) THEN RAISE EXCEPTION 'TEST FAILED: anonymous partner access'; END IF;
+DO $$
+DECLARE rel text; visible boolean;
+BEGIN
+ -- Update 20 revokes the anonymous table grant, so anon may be denied outright
+ -- instead of receiving an empty RLS result. Both outcomes are a pass.
+ FOREACH rel IN ARRAY ARRAY['modules','lessons','assessments','announcements','live_classes','partners'] LOOP
+  BEGIN
+   EXECUTE format('SELECT EXISTS(SELECT 1 FROM public.%I)', rel) INTO visible;
+   IF visible THEN RAISE EXCEPTION 'TEST FAILED: anonymous % access', rel; END IF;
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+ END LOOP;
  BEGIN
   PERFORM public.clear_my_force_password_change();
   RAISE EXCEPTION 'TEST FAILED: anonymous password flag RPC accepted';

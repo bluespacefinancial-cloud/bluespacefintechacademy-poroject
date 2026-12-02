@@ -51,6 +51,7 @@ completion is shown separately from assessment and certification decisions.
 ## Local development
 
 ```bash
+nvm use                 # Node 22 (see .nvmrc)
 cd client
 npm ci
 cp .env.example .env
@@ -59,32 +60,52 @@ npm run dev
 ```
 
 The Supabase project must have the academy schema and policies installed.
-For an existing development database, apply the SQL updates in `database/`
-in numeric order without resetting data. Updates 14 and 15 add quiz review
-protections and the capstone certification gate; updates 16–19 harden shared
-academy access, uploads, partner review locks and internal visibility. Update
-20 re-asserts lesson visibility, removes anonymous learning-table grants and
-makes media buckets private. All of these must also be applied to the hosted
-project before deploying the redesigned client. Deploy the tracked
-`supabase/functions/auth-handler` and `email-service` sources with them.
+For a fresh database, `database/apply.sh` applies every file in version order;
+for an existing development database, apply only the new files in `database/`
+without resetting data. Updates 14 and 15 add quiz review protections and the
+capstone certification gate; updates 16–19 harden shared academy access, uploads,
+partner review locks and internal visibility. Update 20 re-asserts lesson
+visibility, removes anonymous learning-table grants and makes media buckets
+private. Apply them to the hosted project before deploying the matching client,
+and deploy the tracked `supabase/functions/auth-handler` and `email-service`
+sources with them.
 
-Update `13_demo_data_consolidation.sql` targets an older seed (cohort 33 and
-user IDs 117–130) and must not be applied to a fresh database built from
-`01_schema.sql`; the checked-in seed is already consolidated.
+`13_demo_data_consolidation.sql` targets an older seed (cohort 33 and user IDs
+117–130) and must not be applied to a fresh database built from `01_schema.sql`;
+the checked-in seed is already consolidated. `apply.sh` skips it automatically.
 
-Validation: `npm run build`, `npm run lint`, and `npm test` in `client/`.
-Database workflow checks in `database/tests/` run in rolled-back transactions
-against a seeded development database; they are not production health checks.
+Validation:
+
+```bash
+cd client
+npm run lint && npm test && npm run build
+
+cd ..
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres ./database/apply.sh
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres ./database/test.sh
+```
+
+CI runs the same checks on every pull request, plus a credential scan. The
+database tests run in rolled-back transactions against a seeded development
+database; they are not production health checks.
 
 ## Documentation
 
 - [`DOCUMENTATION.md`](DOCUMENTATION.md) — local setup, architecture, database,
-  security model, API reference, provisioning and test logins.
+  security model, provisioning, test logins and deployment.
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — setup, branch/commit rules, database and
+  security requirements.
+- [`SECURITY.md`](SECURITY.md) — private vulnerability reporting and secret
+  handling.
+- [`docs/OPERATIONS.md`](docs/OPERATIONS.md) — release, rollback, backups,
+  monitoring and launch checklist.
+- [`docs/adr/`](docs/adr/README.md) — architecture decisions.
 - [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) — visual language, layout
   rules and component conventions.
+- [`CHANGELOG.md`](CHANGELOG.md) — releases and notable changes.
 
-Never commit real credentials. See the security notes in `DOCUMENTATION.md`
-before deploying.
+Never commit real credentials. See the security notes in `DOCUMENTATION.md` and
+[`SECURITY.md`](SECURITY.md) before deploying.
 
 ## License
 

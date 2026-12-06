@@ -22,6 +22,16 @@ Record the commit or tag deployed to production. Dates are ISO-8601.
 
 ### Fixed
 
+- Lesson playback now reports missing, unsupported, and network media failures
+  accurately instead of treating every failure as a connection problem. Local
+  demo references that were never shipped are repaired by
+  `database/21_repair_missing_lesson_media.sql`, and a database constraint now
+  rejects app-local media paths at write time.
+- Repeated demo imports no longer leave duplicate practicals, submissions, or
+  dashboard cards. `database/22_deduplicate_academy_records.sql` removes exact
+  duplicates and enforces one practical per lesson.
+- Signed-out deep links now return to the requested page after sign-in instead
+  of always landing on the dashboard.
 - `database/tests/company_access.sql` now skips the Storage upload assertions
   when `storage.objects` does not exist, instead of failing on a standalone
   PostgreSQL instance.
@@ -37,6 +47,9 @@ Record the commit or tag deployed to production. Dates are ISO-8601.
 
 ### Changed
 
+- All academy roles now sign in through `/login`. The former role-specific
+  sign-in URLs redirect to it, and the account's role determines the landing
+  dashboard.
 - `DOCUMENTATION.md` architecture, hosting, and deployment sections now describe
   the live Supabase client rather than the retired Laravel/PostgREST tier.
 - CI also enforces `npm run format:check`.

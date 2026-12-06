@@ -217,7 +217,7 @@ export default function StudentMonitoring() {
                     <th className="px-3 py-3">Squad</th>
                     <th className="px-3 py-3">Completion</th>
                     <th className="px-3 py-3">Attendance</th>
-                    <th className="px-3 py-3">Grade</th>
+                    <th className="px-3 py-3">Avg. graded work</th>
                     <th className="px-3 py-3">Submissions</th>
                     <th className="px-3 py-3">Last activity</th>
                     <th className="px-3 py-3">Status</th>
@@ -269,6 +269,9 @@ export default function StudentMonitoring() {
       </Card>
       <p className="mt-4 flex items-center gap-2 text-[11px] text-gray-500 dark:text-gray-400">
         <Clock size={13} /> At-risk status includes no recorded activity for {INACTIVE_DAYS}+ days, suspended enrolments or remediation submissions.
+      </p>
+      <p className="mt-2 text-[11px] text-gray-500 dark:text-gray-400">
+        Completion follows published lesson progress. Average graded work scores submitted practicals and assessments, so a learner can carry a grade before completing lessons.
       </p>
     </div>
   )

@@ -15,6 +15,7 @@ import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
 import MarketingHome from './pages/MarketingHome'
 import { SkeletonCard } from './components/ui/skeleton-card'
+import { loginDestination } from './lib/authPolicy'
 
 /**
  * Lazy-load a page component with a Suspense fallback. Keeps the initial
@@ -79,9 +80,23 @@ function RootRoute({ user }) {
   const location = useLocation()
   if (user) return <AppLayout />
   if (location.pathname === '/') return <MarketingHome />
-  return <Navigate to="/student-login" replace />
+  return <Navigate to="/login" state={{ from: location }} replace />
 }
 RootRoute.propTypes = { user: PropTypes.object }
+
+function LoginRoute({ user }) {
+  const location = useLocation()
+  if (user && !user.forcePasswordChange) {
+    return <Navigate to={loginDestination(user.type, location.state?.from)} replace />
+  }
+  return <Login />
+}
+LoginRoute.propTypes = { user: PropTypes.object }
+
+function LegacyLoginRedirect() {
+  const location = useLocation()
+  return <Navigate to={`/login${location.search}`} state={location.state} replace />
+}
 
 export default function App() {
   const { user, loading } = useAuth()
@@ -100,11 +115,11 @@ export default function App() {
   return (
     <ErrorBoundary>
       <Routes>
-        <Route path="/login" element={<Login />} />
-      <Route path="/student-login" element={user && !user.forcePasswordChange ? <Navigate to="/dashboard" replace /> : <Login />} />
-      <Route path="/instructor-login" element={user && !user.forcePasswordChange ? <Navigate to="/dashboard" replace /> : <Login />} />
-      <Route path="/partner-login" element={user && !user.forcePasswordChange ? <Navigate to="/dashboard" replace /> : <Login />} />
-      <Route path="/admin-login" element={user && !user.forcePasswordChange ? <Navigate to="/dashboard" replace /> : <Login />} />
+        <Route path="/login" element={<LoginRoute user={user} />} />
+      <Route path="/student-login" element={<LegacyLoginRedirect />} />
+      <Route path="/instructor-login" element={<LegacyLoginRedirect />} />
+      <Route path="/partner-login" element={<LegacyLoginRedirect />} />
+      <Route path="/admin-login" element={<LegacyLoginRedirect />} />
       <Route path="/register" element={user ? <Navigate to="/" replace /> : <Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />

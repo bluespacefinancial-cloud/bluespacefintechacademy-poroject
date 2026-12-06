@@ -239,10 +239,6 @@ export default function Sidebar({ open, onOpen, onClose }) {
 
   return (
     <>
-      <a href="#main-content" className="absolute -top-48 left-0 bg-brand-600 text-white px-4 py-2 z-50 transform -translate-y-full transition-all duration-200 focus:translate-y-0 focus:outline-none">
-        Skip to main content
-      </a>
-
       <aside data-tour="tour-sidebar" className="hidden lg:flex fixed top-0 left-0 z-50 h-screen w-64 bg-[#0B0F19] text-white flex-col border-r border-slate-800/80">
         {/* Brand Logo Header */}
         <div className="flex items-center h-16 px-5 border-b border-slate-800/80 shrink-0">

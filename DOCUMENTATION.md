@@ -27,12 +27,16 @@ BlueSpace2026!
 
 Start the client at <http://localhost:3000> and open the portal for the role.
 
-| Role | Email | Portal |
-|------|-------|--------|
-| Student | `student@bluespacefintechacademy.com` | `/student-login` |
-| Instructor | `fin.core@bluespacefintechacademy.com` | `/instructor-login` |
-| Administrator | `academy.lead@bluespacefintechacademy.com` | `/admin-login` |
-| Partner | `partner@bluespacefintechacademy.com` | `/partner-login` |
+| Role | Email | Sign-in |
+|------|-------|---------|
+| Student | `student@bluespacefintechacademy.com` | `/login` |
+| Instructor | `fin.core@bluespacefintechacademy.com` | `/login` |
+| Administrator | `academy.lead@bluespacefintechacademy.com` | `/login` |
+| Partner | `partner@bluespacefintechacademy.com` | `/login` |
+
+All roles use one sign-in route; the account's role determines the landing
+dashboard. The former `/student-login`, `/instructor-login`, `/partner-login`
+and `/admin-login` URLs redirect to `/login` so existing bookmarks keep working.
 
 These are local demo credentials seeded by `01_schema.sql` and
 `03_demo_passwords.sql`. They must be disabled or removed before staging or
@@ -407,12 +411,12 @@ and do not describe this schema. Do not run `php artisan migrate` here.
 
 ### Role-based access
 
-| Role | Can see | Can edit | Portal |
-|------|---------|----------|--------|
-| Student | Own enrolments, squad, learning, partner catalog | Own profile, submissions, progress | `/student-login` |
-| Instructor | Cohort data, submissions to grade, own assigned cohort content | Grading, modules and lessons for assigned cohorts, direct publish | `/instructor-login` |
-| Partner | Own organization's courses and profile | Own drafts and lessons, own organisation profile, and enrolments in own courses; may submit for review, never approve or publish | `/partner-login` |
-| Administrator | Everything | All academy operations, partner review and publication | `/admin-login` |
+| Role | Can see | Can edit | Sign-in |
+|------|---------|----------|---------|
+| Student | Own enrolments, squad, learning, partner catalog | Own profile, submissions, progress | `/login` |
+| Instructor | Cohort data, submissions to grade, own assigned cohort content | Grading, modules and lessons for assigned cohorts, direct publish | `/login` |
+| Partner | Own organization's courses and profile | Own drafts and lessons, own organisation profile, and enrolments in own courses; may submit for review, never approve or publish | `/login` |
+| Administrator | Everything | All academy operations, partner review and publication | `/login` |
 
 ### Squad, enrolment, and user management
 
@@ -592,14 +596,14 @@ legacy only.
 
 ### Authentication flow
 
-1. User visits `/student-login`, `/instructor-login`, `/partner-login`, or
-   `/admin-login`.
+1. User visits `/login`. Legacy role-specific sign-in URLs redirect there with
+   their query string and intended destination intact.
 2. `Login.jsx` calls `api.auth.signInWithPassword`.
 3. `AuthContext.loadProfile()` reads `public.users` by email with an explicit
    column list.
-4. Checks: `is_active === 1` and `type` matches the portal role.
-5. On success: profile is stored in context/localStorage and the user lands on
-   `/dashboard`.
+4. Checks: `is_active === 1` and `type` is a supported academy role.
+5. On success: profile is stored in context/localStorage and the user returns to
+   the protected page they originally requested, or `/dashboard`.
 6. On refresh: `getSession()` restores the token, the profile is reloaded, and
    blocked accounts are cleared.
 

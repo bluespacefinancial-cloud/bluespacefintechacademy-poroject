@@ -1,5 +1,5 @@
 import { Navigate, useLocation } from 'react-router-dom'
-import { LOGIN_PATHS } from '../../lib/authPolicy'
+import { LOGIN_PATH } from '../../lib/authPolicy'
 import { useAuth } from '../../context/AuthContext'
 
 export default function ProtectedRoute({ children, roles }) {
@@ -11,10 +11,10 @@ export default function ProtectedRoute({ children, roles }) {
   }
 
   if (!user) {
-    return <Navigate to="/login" state={{ from: location }} replace />
+    return <Navigate to={LOGIN_PATH} state={{ from: location }} replace />
   }
 
-  if (user.forcePasswordChange) return <Navigate to={LOGIN_PATHS[user.type] || '/student-login'} replace />
+  if (user.forcePasswordChange) return <Navigate to={LOGIN_PATH} replace />
 
   if (roles && !roles.includes(user.type)) {
     return <Navigate to="/unauthorized" />

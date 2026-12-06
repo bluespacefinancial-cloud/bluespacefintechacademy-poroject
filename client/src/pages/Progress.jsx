@@ -69,7 +69,7 @@ export default function Progress() {
           { label: 'Overall Completion', value: '0%', icon: BarChart3, bg: 'bg-brand-50 text-brand-700 border-brand-100' },
           { label: 'Attendance', value: '0%', icon: Clock, bg: 'bg-slate-50 text-slate-700 border-slate-100' },
           { label: 'Labs Complete', value: '0/0', icon: FileText, bg: 'bg-slate-50 text-slate-700 border-slate-100' },
-          { label: 'Current Grade', value: 'N/A', icon: Award, bg: 'bg-slate-50 text-slate-700 border-slate-100' },
+          { label: 'Avg. graded work', value: 'N/A', icon: Award, bg: 'bg-slate-50 text-slate-700 border-slate-100' },
         ])
         setLoading(false)
         return
@@ -86,7 +86,7 @@ export default function Progress() {
           { label: 'Overall Completion', value: '0%', icon: BarChart3, bg: 'bg-brand-50 text-brand-700 border-brand-100' },
           { label: 'Attendance', value: '0%', icon: Clock, bg: 'bg-slate-50 text-slate-700 border-slate-100' },
           { label: 'Labs Complete', value: '0/0', icon: FileText, bg: 'bg-slate-50 text-slate-700 border-slate-100' },
-          { label: 'Current Grade', value: 'N/A', icon: Award, bg: 'bg-slate-50 text-slate-700 border-slate-100' },
+          { label: 'Avg. graded work', value: 'N/A', icon: Award, bg: 'bg-slate-50 text-slate-700 border-slate-100' },
         ])
         setLoading(false)
         return
@@ -202,7 +202,7 @@ export default function Progress() {
           bg: 'bg-slate-50 text-slate-700 border-slate-100',
         },
         {
-          label: 'Average Grade',
+          label: 'Avg. graded work',
           value: currentGrade,
           icon: Award,
           bg: 'bg-slate-50 text-slate-700 border-slate-100',
@@ -271,6 +271,9 @@ export default function Progress() {
           </Card>
         ))}
       </div>
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        Completion follows lesson progress. Average graded work scores graded submissions, so a learner can carry a grade before completing every lesson.
+      </p>
 
       {/* Achievement & Mastery Badges */}
       <Card className="border border-gray-200/90 dark:border-gray-800 shadow-sm bg-card overflow-hidden">

@@ -25,7 +25,7 @@ export default function Dashboard() {
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm text-gray-600">Your account does not have an academy role yet. Contact an academy administrator for help.</p>
-        <Button asChild variant="outline"><Link to="/student-login">Return to sign in <ArrowRight size={14} className="ml-2" /></Link></Button>
+        <Button asChild variant="outline"><Link to="/login">Return to sign in <ArrowRight size={14} className="ml-2" /></Link></Button>
       </CardContent>
     </Card>
   )

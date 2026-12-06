@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import toast from 'react-hot-toast'
 import { api } from '../lib/backend'
-import { useResolvedMediaUrl } from '../hooks/useResolvedMediaUrl'
+import { useResolvedMediaUrl, useResolvedMediaUrlState } from '../hooks/useResolvedMediaUrl'
+import { isPlayableMediaSource, isRetryableMediaError, mediaErrorMessage } from '../lib/mediaSource'
 import { getCurrentProfile } from '../lib/profile'
 import { Badge } from '../components/ui/badge'
 import YouTubeFrame, { parseYouTubeId } from './YouTubeFrame'
@@ -21,6 +22,28 @@ const COMPLETION_THRESHOLD = 90 // percent
 const SAVE_INTERVAL_MS = 10000 // save progress every 10 seconds
 
 const speedOptions = [0.5, 0.75, 1, 1.25, 1.5, 2]
+
+function MediaUnavailable({ message, resourceUrl }) {
+  return (
+    <div
+      role="status"
+      className="rounded-xl flex flex-col items-center justify-center gap-3 p-10 text-center shadow-sm border border-gray-200/90 bg-white dark:bg-gray-850"
+    >
+      <p className="text-sm font-medium text-gray-900 dark:text-white">Recording unavailable</p>
+      <p className="max-w-md text-xs text-gray-500 dark:text-gray-400">{message}</p>
+      {resourceUrl && (
+        <a
+          href={resourceUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-2 text-xs font-semibold text-deep-600 underline hover:text-deep-700"
+        >
+          Open the lesson resource
+        </a>
+      )}
+    </div>
+  )
+}
 
 /**
  * Default progress store: academy lessons use `lesson_progress`, keyed on
@@ -100,6 +123,7 @@ export default function MediaPlayer({
   const [isCompleted, setIsCompleted] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [canRetry, setCanRetry] = useState(true)
   const [volume, setVolume] = useState(1)
   const [isMuted, setIsMuted] = useState(false)
   const [playbackRate, setPlaybackRate] = useState(1)
@@ -120,7 +144,8 @@ export default function MediaPlayer({
 
   const isVideo = lesson.type === 'video'
   const rawMediaUrl = isVideo ? lesson.video_url : lesson.audio_url
-  const mediaUrl = useResolvedMediaUrl(rawMediaUrl)
+  const mediaResolution = useResolvedMediaUrlState(rawMediaUrl)
+  const mediaUrl = mediaResolution.url
   const posterUrl = useResolvedMediaUrl(lesson.thumbnail_url)
   const captionUrl = useResolvedMediaUrl(lesson.caption_url)
   const resourceUrl = useResolvedMediaUrl(lesson.content_url)
@@ -212,6 +237,12 @@ export default function MediaPlayer({
       const ct = mediaRef.current.currentTime
       setCurrentTime(ct)
     }
+  }
+
+  const handleMediaError = (event) => {
+    const code = event.currentTarget?.error?.code
+    setError(mediaErrorMessage(code))
+    setCanRetry(isRetryableMediaError(code))
   }
 
   const handleEnded = () => {
@@ -423,6 +454,24 @@ export default function MediaPlayer({
     }
   }, [])
 
+  if (rawMediaUrl && !isPlayableMediaSource(rawMediaUrl)) {
+    return (
+      <MediaUnavailable
+        message="This lesson's recording has not been published yet. Use the lesson resource or contact your instructor."
+        resourceUrl={resourceUrl}
+      />
+    )
+  }
+
+  if (mediaResolution.status === 'error') {
+    return (
+      <MediaUnavailable
+        message="This recording could not be loaded. It may be private, moved, or temporarily unavailable."
+        resourceUrl={resourceUrl}
+      />
+    )
+  }
+
   if (useYouTube) {
     const youtubeDuration = duration || lesson.duration_minutes * 60
     return (
@@ -600,7 +649,7 @@ export default function MediaPlayer({
       onEnded={handleEnded}
       onPause={handlePause}
       onPlay={handlePlay}
-      onError={() => setError('Failed to load media. Please check your connection.')}
+      onError={handleMediaError}
       poster={posterUrl || undefined}
     >
       {captionUrl && (
@@ -619,7 +668,7 @@ export default function MediaPlayer({
       onEnded={handleEnded}
       onPause={handlePause}
       onPlay={handlePlay}
-      onError={() => setError('Failed to load audio. Please check your connection.')}
+      onError={handleMediaError}
     />
   )
 
@@ -653,19 +702,34 @@ export default function MediaPlayer({
         {/* Error State */}
         {error && !isLoaded && (
           <div className="absolute inset-0 flex items-center justify-center p-4 text-center">
-            <div className="bg-red-500/90 rounded-lg p-6 max-w-md">
-              <h3 className="text-white font-semibold mb-2">Media Load Error</h3>
+            <div role="alert" className="bg-red-500/90 rounded-lg p-6 max-w-md">
+              <h3 className="text-white font-semibold mb-2">Playback error</h3>
               <p className="text-red-100 text-sm">{error}</p>
-              <button
-                onClick={() => {
-                  setError(null)
-                  setIsLoading(true)
-                  if (mediaRef.current) mediaRef.current.load()
-                }}
-                className="mt-3 px-4 py-2 bg-brand-600 text-white rounded text-sm hover:bg-brand-700"
-              >
-                Retry
-              </button>
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
+                {canRetry && (
+                  <button
+                    onClick={() => {
+                      setError(null)
+                      setCanRetry(true)
+                      setIsLoading(true)
+                      if (mediaRef.current) mediaRef.current.load()
+                    }}
+                    className="px-4 py-2 bg-brand-600 text-white rounded text-sm hover:bg-brand-700"
+                  >
+                    Retry
+                  </button>
+                )}
+                {resourceUrl && (
+                  <a
+                    href={resourceUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-sm font-semibold text-white underline hover:text-red-100"
+                  >
+                    Open lesson resource
+                  </a>
+                )}
+              </div>
             </div>
           </div>
         )}

@@ -62,7 +62,7 @@ export default function MarketingHome() {
             <a href="#domains" className="transition-colors hover:text-[#0000ff]">Domains</a>
           </nav>
           <div className="flex items-center gap-2">
-            <Button asChild variant="outline" size="sm" className="border-gray-200"><Link to="/student-login">Sign in</Link></Button>
+            <Button asChild variant="outline" size="sm" className="border-gray-200"><Link to="/login">Sign in</Link></Button>
             <Button asChild size="sm" className="bg-[#0000ff] text-white hover:bg-[#0000cc]"><Link to="/register">Apply <ArrowRight size={14} className="ml-1.5" /></Link></Button>
           </div>
         </div>
@@ -130,7 +130,7 @@ export default function MarketingHome() {
 
         <section className="mx-auto max-w-7xl px-5 pb-16 sm:pb-20 lg:px-8">
           <Reveal><div className="grid overflow-hidden rounded-2xl bg-deep-800 grid-cols-[1fr_0.85fr]">
-            <div className="p-7 text-white sm:p-10 lg:p-12"><span className="inline-flex items-center gap-2 text-sm font-semibold text-brand-200"><Layers3 size={16} /> Learn together. Build with purpose.</span><h2 className="mt-4 max-w-xl text-3xl font-bold leading-tight sm:text-4xl">Ready to build your fintech skills?</h2><p className="mt-3 max-w-xl text-sm leading-6 text-white/75">Join a learning community focused on practical skills, meaningful projects and the future of financial services.</p><div className="mt-6 flex flex-wrap gap-3"><Button asChild className="bg-brand-600 text-white hover:bg-brand-700"><Link to="/register">Start an application <ArrowRight size={15} className="ml-2" /></Link></Button><Button asChild variant="outline" className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"><Link to="/student-login">Sign in</Link></Button></div></div>
+            <div className="p-7 text-white sm:p-10 lg:p-12"><span className="inline-flex items-center gap-2 text-sm font-semibold text-brand-200"><Layers3 size={16} /> Learn together. Build with purpose.</span><h2 className="mt-4 max-w-xl text-3xl font-bold leading-tight sm:text-4xl">Ready to build your fintech skills?</h2><p className="mt-3 max-w-xl text-sm leading-6 text-white/75">Join a learning community focused on practical skills, meaningful projects and the future of financial services.</p><div className="mt-6 flex flex-wrap gap-3"><Button asChild className="bg-brand-600 text-white hover:bg-brand-700"><Link to="/register">Start an application <ArrowRight size={15} className="ml-2" /></Link></Button><Button asChild variant="outline" className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"><Link to="/login">Sign in</Link></Button></div></div>
             <div className="min-h-[300px] sm:min-h-[410px] lg:min-h-full"><img src={images.project} alt="Colleagues collaborating on a project" loading="lazy" className="h-full w-full object-cover" /></div>
           </div></Reveal>
         </section>
@@ -139,7 +139,7 @@ export default function MarketingHome() {
       <footer className="border-t border-gray-200 bg-gray-50">
         <div className="mx-auto grid max-w-7xl gap-8 px-5 py-9 sm:grid-cols-[1fr_auto] sm:items-center lg:px-8">
           <div><Link to="/" aria-label="BlueSPACE home"><img src="/logo-dark.png" alt="BlueSPACE Financial Cloud" className="h-9 w-auto" /></Link><p className="mt-3 max-w-md text-sm leading-6 text-gray-500">Practical fintech learning for the people building and operating what comes next.</p></div>
-          <div className="flex flex-wrap gap-x-5 gap-y-3 text-sm font-medium text-gray-600"><a href="#tracks" className="hover:text-[#0000ff]">Fellowships</a><a href="#learning" className="hover:text-[#0000ff]">How it works</a><Link to="/instructor-login" className="hover:text-[#0000ff]">Instructor sign in</Link><Link to="/partner-login" className="hover:text-[#0000ff]">Partner sign in</Link><Link to="/admin-login" className="hover:text-[#0000ff]">Academy staff</Link></div>
+          <div className="flex flex-wrap gap-x-5 gap-y-3 text-sm font-medium text-gray-600"><a href="#tracks" className="hover:text-[#0000ff]">Fellowships</a><a href="#learning" className="hover:text-[#0000ff]">How it works</a><Link to="/login" className="hover:text-[#0000ff]">Sign in</Link></div>
           <div className="border-t border-gray-200 pt-5 text-xs text-gray-500 sm:col-span-2">© {new Date().getFullYear()} BlueSPACE Fintech Academy</div>
         </div>
       </footer>

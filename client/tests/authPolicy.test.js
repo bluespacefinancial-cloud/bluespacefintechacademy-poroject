@@ -2,16 +2,16 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
-import { LOGIN_PATHS, loginDestination, passwordError } from '../src/lib/authPolicy.js'
+import { LOGIN_PATHS, LOGIN_PATH, loginDestination, passwordError } from '../src/lib/authPolicy.js'
 import { notificationRoute } from '../src/lib/notifications.js'
 
-test('all applicant roles have a matching sign-in destination', () => {
-  assert.equal(LOGIN_PATHS.Instructor, '/instructor-login')
-  assert.equal(LOGIN_PATHS.Partner, '/partner-login')
+test('all academy roles share one sign-in destination', () => {
+  assert.equal(LOGIN_PATH, '/login')
+  for (const path of Object.values(LOGIN_PATHS)) assert.equal(path, '/login')
 })
 test('sign-in returns to a local protected destination, rejecting external and auth redirects', () => {
   assert.equal(loginDestination('Student', { pathname: '/lesson/5', search: '?resume=1' }), '/lesson/5?resume=1')
-  for (const value of ['https://outside.test', '//outside.test', '/\\outside.test', '/login', '/reset-password', '/partner-login?from=x']) assert.equal(loginDestination('Student', value), '/dashboard')
+  for (const value of ['https://outside.test', '//outside.test', '/\\outside.test', '/login', '/reset-password', '/partner-login?from=x', '/student-login']) assert.equal(loginDestination('Student', value), '/dashboard')
 })
 test('password policy supports passphrases and prevents bcrypt truncation', () => {
   assert.equal(passwordError('A longer unique passphrase'), '')

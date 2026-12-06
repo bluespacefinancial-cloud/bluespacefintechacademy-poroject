@@ -131,7 +131,7 @@ serve(async (req)=>{
       let emailRedirectTo: string | undefined = undefined;
       try {
         if (appOrigin) {
-          emailRedirectTo = new URL("/student-login?emailVerified=1", appOrigin).toString();
+          emailRedirectTo = new URL("/login?emailVerified=1", appOrigin).toString();
         }
       } catch {
         emailRedirectTo = undefined;

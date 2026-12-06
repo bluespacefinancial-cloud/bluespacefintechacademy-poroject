@@ -17,10 +17,7 @@ const appOrigin = () => {
 }
 // Email clients (Gmail, Outlook, Apple Mail) need a globally accessible absolute HTTPS URL.
 const logoUrl = () => `${CANONICAL_ORIGIN}/logo-dark.png`
-const signInUrl = (role) => {
-  const paths = { Student: '/student-login', Instructor: '/instructor-login', Partner: '/partner-login' }
-  return `${appOrigin()}${paths[role] || '/student-login'}`
-}
+const signInUrl = () => `${appOrigin()}/login`
 
 function emailLayout({ heading, greeting, content, actionLabel, actionUrl, preheader = heading }) {
   const safeActionUrl = actionUrl ? escapeHtml(actionUrl) : ''

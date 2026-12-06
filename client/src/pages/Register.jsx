@@ -134,7 +134,7 @@ export default function Register() {
       <div className="mx-auto w-full max-w-2xl">
         <div className="mb-4 flex items-center justify-between gap-3">
           <span className="text-xs font-semibold normal-case tracking-normal text-deep-600 dark:text-bluespace-300">Step {step} of 4</span>
-          <Link to="/student-login" className="flex shrink-0 items-center gap-2 rounded-md px-2 py-2 text-sm text-gray-500 hover:text-deep-600 dark:text-gray-400 dark:hover:text-bluespace-300">
+          <Link to="/login" className="flex shrink-0 items-center gap-2 rounded-md px-2 py-2 text-sm text-gray-500 hover:text-deep-600 dark:text-gray-400 dark:hover:text-bluespace-300">
             <ArrowLeft size={16} /> Back to sign in
           </Link>
         </div>

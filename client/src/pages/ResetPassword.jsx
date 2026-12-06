@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { api } from '../lib/backend'
 import { useAuth } from '../context/AuthContext'
@@ -7,16 +7,12 @@ import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card'
 import AuthSplitLayout from '../components/auth/AuthSplitLayout'
-import { passwordError } from '../lib/authPolicy'
+import { LOGIN_PATH, passwordError } from '../lib/authPolicy'
 import { AUTH_ARTWORK } from '../components/auth/artwork'
-
-const LOGIN_PATHS = ['/student-login', '/instructor-login', '/partner-login', '/admin-login']
 
 export default function ResetPassword() {
   const navigate = useNavigate()
-  const location = useLocation()
-  const requestedReturnTo = new URLSearchParams(location.search).get('from')
-  const returnTo = LOGIN_PATHS.includes(requestedReturnTo) ? requestedReturnTo : '/student-login'
+  const returnTo = LOGIN_PATH
   const { logout } = useAuth()
   const [checking, setChecking] = useState(true)
   const [hasSession, setHasSession] = useState(false)

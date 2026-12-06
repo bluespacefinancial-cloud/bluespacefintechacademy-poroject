@@ -7,12 +7,11 @@ import { Input } from '../components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card'
 import AuthSplitLayout from '../components/auth/AuthSplitLayout'
 import { AUTH_ARTWORK } from '../components/auth/artwork'
-
-const LOGIN_PATHS = ['/student-login', '/instructor-login', '/partner-login', '/admin-login']
+import { LOGIN_PATH } from '../lib/authPolicy'
 
 export default function ForgotPassword() {
   const location = useLocation()
-  const returnTo = LOGIN_PATHS.includes(location.state?.from) ? location.state.from : '/student-login'
+  const returnTo = LOGIN_PATH
   const [email, setEmail] = useState(location.state?.email || '')
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
